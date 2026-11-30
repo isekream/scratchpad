@@ -642,7 +642,7 @@ const ICONS = {
   tag: '<path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 7.5h.01"/>',
 };
 const icon = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
-const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': """ }[c]));
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&" + "quot;" }[c]));
 
 const TYPES = { q: "Question", todo: "To-do", risk: "Concern" };
 const TYPE_ORDER = ["q", "todo", "risk", ""];
