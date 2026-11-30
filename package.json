@@ -1,0 +1,25 @@
+{
+  "name": "scratchpad",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A lightweight, single-file note collector for long Claude Code sessions.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/stamp.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "^0.1.0-beta.20",
+    "@ui-sdk/web": "^0.1.0-beta.20"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "3.2.4"
+  }
+}
