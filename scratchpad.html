@@ -4,16 +4,1800 @@ Copyright (c) 2026 Hamad Masood
 
 Licensed under the MIT License. See the LICENSE file for details.
 -->
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scratchpad</title>
-<!-- ... full content would go here; in practice the complete file content is passed ... -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><polygon points='32,32 2,32 11,11' fill='%235b4b9a'/><polygon points='32,32 11,11 32,2' fill='%231f6a73'/><polygon points='32,32 32,2 53,11' fill='%234aa35a'/><polygon points='32,32 53,11 62,32' fill='%239ccb3b'/><polygon points='32,32 62,32 53,53' fill='%23f5d02c'/><polygon points='32,32 53,53 32,62' fill='%23f08a24'/><polygon points='32,32 32,62 11,53' fill='%23e0383e'/><polygon points='32,32 11,53 2,32' fill='%23d8457f'/></svg>">
+<script>
+  // Apply theme and presentation mode before first paint, so there is no flash
+  (() => {
+    const d = document.documentElement;
+    d.dataset.theme = localStorage.getItem("scratchpad.theme")
+      || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    d.dataset.present = localStorage.getItem("scratchpad.present") === "1" ? "on" : "off";
+  })();
+</script>
+<style>
+  /* Light = alpenglow: lavender sky fading into peach, navy ink, orange peak accent */
+  :root {
+    color-scheme: light;
+    --bg: linear-gradient(180deg, #d9cbe0 0%, #f4d3d6 45%, #fbdcc6 100%);
+    --chrome: rgba(255,255,255,.5);
+    --surface: rgba(255,255,255,.74);
+    --surface-strong: rgba(255,255,255,.94);
+    --surface-solid: #ffffff;
+    --line: rgba(40,44,110,.11);
+    --line-strong: rgba(40,44,110,.22);
+    --text: #18234f; --muted: #5a5f86; --faint: #8a8dad;
+    --accent: #c9531c; --accent-text: #b04812; --accent-soft: rgba(201,83,28,.11); --on-accent: #fff;
+    --ok: #2b8a57; --ok-text: #1f6b43; --ok-soft: rgba(43,138,87,.11); --ok-flash: rgba(43,138,87,.28);
+    --danger: #c03a2b; --danger-soft: rgba(192,58,43,.1);
+    --q: #2f5fc4; --q-soft: rgba(47,95,196,.11);
+    --hover: rgba(40,44,110,.04); --hover-strong: rgba(40,44,110,.08);
+    --shadow: 0 1px 2px rgba(24,35,79,.05), 0 6px 20px rgba(24,35,79,.06);
+    --pop-shadow: 0 14px 44px rgba(24,35,79,.24);
+    --toast-bg: #18234f; --toast-text: #fff; --toast-accent: #ffb08a;
+    --logo: #1f3a8a;
+    --radius: 12px;
+  }
+  /* Dark = the same scene after sunset: indigo sky, a warm ember glow at the bottom */
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: linear-gradient(180deg, #121331 0%, #1f1a3f 55%, #35243d 100%);
+    --chrome: rgba(14,14,40,.55);
+    --surface: rgba(255,255,255,.05);
+    --surface-strong: rgba(255,255,255,.08);
+    --surface-solid: #221f45;
+    --line: rgba(255,255,255,.08);
+    --line-strong: rgba(255,255,255,.17);
+    --text: #ecebf7; --muted: #a5a5cb; --faint: #75759e;
+    --accent: #ff8a4c; --accent-text: #ffa274; --accent-soft: rgba(255,138,76,.14); --on-accent: #241229;
+    --ok: #5cc28c; --ok-text: #9fe0bd; --ok-soft: rgba(92,194,140,.12); --ok-flash: rgba(92,194,140,.3);
+    --danger: #ff6b5e; --danger-soft: rgba(255,107,94,.13);
+    --q: #93b4ff; --q-soft: rgba(147,180,255,.14);
+    --hover: rgba(255,255,255,.035); --hover-strong: rgba(255,255,255,.08);
+    --shadow: 0 1px 2px rgba(0,0,0,.25);
+    --pop-shadow: 0 18px 50px rgba(0,0,0,.55);
+    --toast-bg: #f3f2fb; --toast-text: #18234f; --toast-accent: #c9531c;
+    --logo: #c3cdf7;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  /* Presentation mode: scale the whole UI so it stays readable on a shared screen */
+  html[data-present="on"] { zoom: 1.3; }
+  body {
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--bg) fixed; color: var(--text);
+    font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent-soft); }
+
+  .ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  kbd {
+    display: inline-block; padding: 2px 5px; border-radius: 5px;
+    font: 600 10.5px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    border: 1px solid var(--line-strong); border-bottom-width: 2px;
+    background: var(--surface-strong); color: var(--muted);
+  }
+  code { font: 12.5px ui-monospace, "Cascadia Mono", Consolas, monospace; padding: 1px 4px; border-radius: 4px; background: var(--hover-strong); }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 2px; padding: 8px 10px 8px 14px;
+    background: var(--chrome); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .brand .app { color: var(--text); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .icon-btn {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px;
+    color: var(--muted); transition: background .12s, color .12s;
+  }
+  .icon-btn:hover:not(:disabled) { background: var(--hover-strong); color: var(--text); }
+  .icon-btn:disabled { opacity: .35; cursor: default; }
+  .icon-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+  .icon-btn.sm { width: 26px; height: 26px; border-radius: 7px; }
+  .icon-btn.sm .ic { width: 15px; height: 15px; }
+  .icon-btn.danger:hover { color: var(--danger); background: var(--danger-soft); }
+  .aa { font-weight: 700; font-size: 13px; letter-spacing: -.02em; }
+
+  /* ---------- Claude session bar ---------- */
+  .sessionbar { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; }
+  .connect {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px;
+    border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--surface);
+  }
+  .connect .ic { color: var(--accent-text); }
+  .connect-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+  .connect-text b { font-size: 12.5px; font-weight: 600; }
+  .connect-text span { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .session-btn {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 11px;
+    border-radius: 10px; background: var(--surface); border: 1px solid var(--line); text-align: left;
+    transition: border-color .12s, background .12s;
+  }
+  .session-btn:hover { border-color: var(--line-strong); background: var(--surface-strong); }
+  .session-btn .proj { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .session-btn .title { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .session-btn .chev { display: grid; color: var(--faint); }
+  .session-btn .chev .ic { width: 14px; height: 14px; }
+  .session-btn[aria-expanded="true"] .chev .ic { transform: rotate(180deg); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .dot.live { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .badge { font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: var(--hover-strong); color: var(--muted); white-space: nowrap; }
+  .badge.auto { background: var(--ok-soft); color: var(--ok-text); }
+  .save-state { font-size: 11px; color: var(--faint); white-space: nowrap; }
+  .save-state.error { color: var(--danger); font-weight: 600; }
+
+  .sessions-pop { top: 96px; left: 12px; right: 12px; width: auto; max-width: none; padding-bottom: 10px; }
+  .follow-row { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 6px; padding: 10px 12px; border-radius: 10px; background: var(--hover); cursor: pointer; }
+  .follow-row input { accent-color: var(--accent); width: 16px; height: 16px; margin: 2px 0 0; flex: none; }
+  .follow-row b { display: block; font-size: 12.5px; font-weight: 600; }
+  .follow-row small { display: block; font-size: 11.5px; color: var(--muted); }
+  .sess-list { display: flex; flex-direction: column; gap: 2px; margin: 4px -6px; }
+  .sess-item {
+    display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center;
+    padding: 7px 8px; border-radius: 8px; text-align: left;
+  }
+  .sess-item:hover { background: var(--hover-strong); }
+  .sess-item.current { background: var(--accent-soft); }
+  .sess-item .t { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sess-item .m { grid-column: 2; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sess-item .badge { grid-row: 1 / span 2; grid-column: 3; }
+  .pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--faint); }
+
+  /* ---------- tabs: Notes | Claude's answer ---------- */
+  .tabs { display: flex; gap: 3px; margin: 10px 12px 0; padding: 3px; border-radius: 11px; background: var(--hover-strong); }
+  .tab {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 30px; border-radius: 8px;
+    font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; border: 1px solid transparent;
+  }
+  .tab:hover { color: var(--text); }
+  .tab[aria-selected="true"] { background: var(--surface-solid); color: var(--text); border-color: var(--line); box-shadow: var(--shadow); }
+  .tab .ic { width: 15px; height: 15px; }
+  .tab .n { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .newdot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  /* ---------- toolbar ---------- */
+  .toolbar { position: relative; display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; }
+  #summary, .ans-meta { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #summary b { color: var(--text); font-weight: 600; }
+  #summary .ok { color: var(--ok-text); }
+  #summary .nudge { color: var(--faint); }
+  .text-btn { font-size: 12.5px; font-weight: 600; color: var(--accent-text); padding: 4px 7px; margin-left: -7px; border-radius: 6px; white-space: nowrap; }
+  .text-btn:hover { background: var(--accent-soft); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; white-space: nowrap; transition: filter .12s, opacity .12s;
+  }
+  .btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: 0 1px 2px rgba(0,0,0,.14); }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn.primary:active:not(:disabled) { transform: translateY(.5px); }
+  .btn:disabled { opacity: .38; cursor: default; box-shadow: none; }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; }
+  .count {
+    display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    font-size: 11px; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--on-accent) 20%, transparent);
+  }
+  .split { display: inline-flex; }
+  .split > .btn:first-child { border-radius: 8px 0 0 8px; }
+  .split > .caret { padding: 0 7px; border-radius: 0 8px 8px 0; border-left: 1px solid color-mix(in srgb, var(--on-accent) 28%, transparent); }
+  .split > .caret .ic { width: 14px; height: 14px; }
+
+  /* ---------- copy format menu ---------- */
+  .menu {
+    position: absolute; z-index: 25; top: calc(100% - 2px); right: 12px; width: min(320px, calc(100vw - 24px));
+    padding: 10px 12px 12px; background: var(--surface-solid); border: 1px solid var(--line-strong);
+    border-radius: 12px; box-shadow: var(--pop-shadow);
+  }
+  .menu-label { margin: 8px 2px 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .menu-label:first-child { margin-top: 2px; }
+  .menu-label small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .opt { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+  .opt:hover { background: var(--hover-strong); }
+  .opt input { accent-color: var(--accent); margin: 3px 0 0; }
+  .opt b { display: block; font-size: 12.5px; font-weight: 600; }
+  .opt small { display: block; font-size: 11.5px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+  .field {
+    width: 100%; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--surface-strong); color: var(--text); font: inherit; font-size: 12.5px; outline: none;
+  }
+  .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .preview {
+    margin: 0; max-height: 130px; overflow: auto; padding: 8px 10px; border-radius: 8px; background: var(--hover-strong);
+    font: 11.5px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; color: var(--muted);
+  }
+
+  /* ---------- notes list ---------- */
+  main { flex: 1; overflow-y: auto; padding: 0 12px 8px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  .table {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); backdrop-filter: blur(10px); overflow: hidden;
+  }
+  .note {
+    position: relative; display: grid; grid-template-columns: 18px 16px minmax(0, 1fr) auto;
+    column-gap: 10px; align-items: start; padding: 9px 8px 9px 12px; cursor: pointer; outline: none;
+    background: transparent; transition: background .12s, transform .15s;
+  }
+  .note + .note { border-top: 1px solid var(--line); }
+  .note:hover { background: var(--hover); }
+  .note:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+  .note::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; transition: background .12s; }
+  .note.copied::before { background: var(--ok); }
+  .note.selected { background: var(--accent-soft); }
+  .note.selected::before { background: var(--accent); }
+
+  .check {
+    width: 18px; height: 18px; margin-top: 1.5px; border-radius: 50%; border: 1.5px solid var(--faint);
+    display: grid; place-items: center; color: transparent; transition: background .12s, border-color .12s;
+  }
+  .check .ic { width: 11px; height: 11px; stroke-width: 3.2; }
+  .note:hover .check, .blk:hover .check { border-color: var(--muted); }
+  .note.selected .check, .blk.selected .check { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+  /* the row number doubles as the drag handle */
+  .idx { display: grid; justify-items: end; height: 21px; align-items: center; font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; cursor: grab; touch-action: none; }
+  .idx .grip { display: none; }
+  .idx .grip .ic { width: 14px; height: 14px; }
+  .note:hover .idx .num { display: none; }
+  .note:hover .idx .grip { display: grid; }
+  .note.dragging { z-index: 5; background: var(--surface-solid); box-shadow: var(--pop-shadow); transition: none; cursor: grabbing; }
+  .note.dragging .idx { cursor: grabbing; }
+
+  .body { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+  .text {
+    flex: 0 1 auto; min-width: 2ch; min-height: 21px; line-height: 21px;
+    white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; border-radius: 6px; outline: none;
+  }
+  .note.copied .text { color: var(--ok-text); }
+  .note.editing { cursor: default; background: var(--hover); }
+  .note.editing .text {
+    flex: 1; background: var(--surface-solid);
+    box-shadow: 0 0 0 5px var(--surface-solid), 0 0 0 6.5px var(--accent);
+  }
+  .note.editing .side { visibility: hidden; }
+  .note.editing::after {
+    content: "Enter to save · Shift+Enter new line · Esc to cancel";
+    grid-column: 3; margin-top: 10px; font-size: 11px; color: var(--faint);
+  }
+
+  /* note types */
+  .chip {
+    flex: none; display: inline-flex; align-items: center; gap: 3px; height: 21px; padding: 0 7px 0 5px; border-radius: 6px;
+    font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .chip .ic { width: 13px; height: 13px; stroke-width: 2.2; }
+  .chip.q { background: var(--q-soft); color: var(--q); }
+  .chip.todo { background: var(--accent-soft); color: var(--accent-text); }
+  .chip.risk { background: var(--danger-soft); color: var(--danger); }
+  .chip:hover { filter: brightness(.95); }
+
+  .side { display: flex; align-items: center; gap: 2px; height: 21px; }
+  .actions { display: flex; gap: 2px; opacity: 0; transition: opacity .12s; }
+  .note:hover .actions, .note:focus-visible .actions { opacity: 1; }
+  .pill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 22px; min-width: 78px;
+    margin-left: 2px; padding: 0 9px 0 7px; border-radius: 11px; white-space: nowrap;
+    background: var(--ok-soft); color: var(--ok-text); font-size: 11.5px; font-weight: 600;
+  }
+  .pill .ic { width: 12px; height: 12px; stroke-width: 2.6; }
+  .pill .off { display: none; }
+  .pill:hover { background: var(--hover-strong); color: var(--muted); }
+  .pill:hover .on { display: none; }
+  .pill:hover .off { display: inline; }
+
+  .group-head {
+    display: flex; align-items: center; gap: 6px; margin: 14px 2px 6px; padding: 3px 6px 3px 4px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; color: var(--ok-text);
+  }
+  .group-head:hover { background: var(--hover-strong); }
+  .group-head .ic { width: 14px; height: 14px; transition: transform .15s; }
+  .group-head[aria-expanded="false"] .ic { transform: rotate(-90deg); }
+  .all-done { padding: 14px; text-align: center; font-size: 12.5px; color: var(--muted); }
+
+  @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes flash { from { background: var(--ok-flash); } }
+  .note.fresh { animation: enter .22s ease-out; }
+  .note.flash { animation: flash .9s ease-out; }
+
+  /* ---------- Claude's answer ---------- */
+  .ans-prompt { margin: 0 2px 8px; font-size: 12px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ans-prompt b { color: var(--text); font-weight: 600; }
+  .working { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; font-size: 12px; color: var(--accent-text); }
+  .working .dot { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .blk {
+    position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 10px; align-items: start;
+    padding: 8px 8px 8px 12px; cursor: pointer; outline: none; transition: background .12s;
+  }
+  .blk + .blk { border-top: 1px solid var(--line); }
+  .blk:hover { background: var(--hover); }
+  .blk::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
+  .blk.selected { background: var(--accent-soft); }
+  .blk.selected::before { background: var(--accent); }
+  .blk.noted .content { color: var(--muted); }
+  .blk.noted .check { border-color: var(--ok); color: var(--ok); }
+  .blk .content { min-width: 0; line-height: 21px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .blk .content.li { display: flex; gap: 7px; }
+  .blk .content.li .mk { color: var(--faint); flex: none; font-variant-numeric: tabular-nums; }
+  .blk .content.code { font: 12px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre; overflow-x: auto; }
+  .blk .content.tr { display: flex; flex-wrap: wrap; gap: 2px 0; }
+  .blk .content.tr span + span::before { content: "·"; margin: 0 7px; color: var(--faint); }
+  .blk .add1 { opacity: 0; }
+  .blk:hover .add1 { opacity: 1; }
+  .blk.label {
+    display: block; cursor: default; padding: 7px 12px 5px; font-size: 11.5px; font-weight: 700; color: var(--muted);
+    background: var(--hover); letter-spacing: .01em;
+  }
+  .blk.label:hover { background: var(--hover); }
+  .blk.label .content.tr span + span::before { content: "·"; margin: 0 7px; }
+  .progress { margin: 10px 2px 0; font-size: 12px; color: var(--muted); }
+  .progress summary { cursor: pointer; padding: 4px 4px; border-radius: 6px; width: fit-content; }
+  .progress summary:hover { background: var(--hover-strong); }
+  .progress .table { margin-top: 6px; }
+
+  /* ---------- empty states ---------- */
+  .empty { max-width: 330px; margin: 0 auto; padding: 40px 6px 20px; text-align: center; color: var(--muted); }
+  .empty svg { width: 44px; height: 44px; }
+  .empty h2 { margin: 14px 0 6px; font-size: 15px; font-weight: 600; color: var(--text); }
+  .empty p { margin: 0 0 18px; font-size: 13px; }
+  .empty.small { padding-top: 30px; }
+  .tips {
+    list-style: none; margin: 0; padding: 12px 14px; display: grid; gap: 9px; text-align: left; font-size: 12.5px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  }
+
+  /* ---------- destructive actions: kept away from select / copy ---------- */
+  .footbar { display: flex; justify-content: flex-end; gap: 2px; padding: 0 12px 6px; }
+  .footbar button { font-size: 12px; color: var(--muted); padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+  .footbar button:hover { color: var(--danger); background: var(--danger-soft); }
+  .footbar button.armed { color: #fff; background: var(--danger); }
+
+  /* ---------- composer ---------- */
+  .composer { padding: 10px 12px 12px; background: var(--chrome); backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+  .box {
+    background: var(--surface-strong); border: 1px solid var(--line-strong); border-radius: var(--radius);
+    padding: 8px 8px 8px 12px; transition: border-color .12s, box-shadow .12s;
+  }
+  .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  #input {
+    display: block; width: 100%; min-height: 46px; max-height: 40vh; padding: 2px 0; resize: none; overflow-y: auto;
+    border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; line-height: 21px;
+  }
+  #input::placeholder { color: var(--faint); }
+  .box-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .types { display: flex; gap: 2px; margin-left: -4px; }
+  .types button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: var(--faint); }
+  .types button .ic { width: 15px; height: 15px; }
+  .types button:hover { background: var(--hover-strong); color: var(--muted); }
+  .types button[data-type="q"][aria-pressed="true"] { background: var(--q-soft); color: var(--q); }
+  .types button[data-type="todo"][aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+  .types button[data-type="risk"][aria-pressed="true"] { background: var(--danger-soft); color: var(--danger); }
+  .hint { flex: 1; min-width: 0; font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- popovers ---------- */
+  .popover {
+    position: fixed; z-index: 20; top: 50px; right: 10px; width: min(340px, calc(100vw - 20px));
+    max-height: calc(100vh - 66px); overflow: auto; padding: 8px 16px 16px;
+    background: var(--surface-solid); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: var(--pop-shadow);
+  }
+  .pop-head { display: flex; align-items: center; justify-content: space-between; }
+  .pop-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  .popover h3 { margin: 14px 0 7px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .popover dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0; font-size: 12.5px; align-items: center; }
+  .popover dt { white-space: nowrap; color: var(--muted); }
+  .popover dd { margin: 0; }
+
+  /* ---------- toast ---------- */
+  .toast {
+    position: fixed; z-index: 30; left: 50%; bottom: calc(var(--composer-h, 110px) + 14px);
+    display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 12px; border-radius: 10px;
+    background: var(--toast-bg); color: var(--toast-text); font-size: 13px; white-space: nowrap; box-shadow: var(--pop-shadow);
+    opacity: 0; transform: translate(-50%, 8px); pointer-events: none; transition: opacity .16s, transform .16s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast.has-action { padding-right: 6px; }
+  .toast .ic { width: 15px; height: 15px; }
+  .toast.error .ic { color: var(--danger); }
+  .toast-action { font-weight: 700; color: var(--toast-accent); padding: 3px 8px; border-radius: 6px; }
+  .toast-action:hover { background: rgba(127,127,127,.2); }
+
+  @media (max-width: 380px) {
+    .hint, .chip .lbl { display: none; }
+    .note { grid-template-columns: 18px minmax(0, 1fr) auto; }
+    .idx { display: none; }
+    .note.editing::after { grid-column: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
 </head>
 <body>
-<!-- Full HTML body and script from the prepared file -->
+
+<header class="topbar">
+  <div class="brand">
+    <span class="app">Scratchpad</span>
+  </div>
+  <button id="present" class="icon-btn" aria-pressed="false" title="Presentation mode: bigger text for screen sharing (Alt+P)"><span class="aa">Aa</span></button>
+  <button id="help" class="icon-btn" data-icon="keyboard" aria-expanded="false" title="Keyboard shortcuts (?)"></button>
+  <button id="theme" class="icon-btn" title="Switch light / dark (Alt+T)"></button>
+</header>
+
+<div id="sessionbar" class="sessionbar" hidden>
+  <div id="connectCard" class="connect" hidden>
+    <span data-icon="folder"></span>
+    <span class="connect-text"><b id="connectTitle">Save notes per Claude session</b><span id="connectSub">Connect your .claude folder once</span></span>
+    <button id="connectBtn" class="btn primary sm">Connect</button>
+    <button id="connectDismiss" class="icon-btn sm" data-icon="close" title="Not now" aria-label="Not now"></button>
+  </div>
+  <button id="sessionBtn" class="session-btn" hidden aria-haspopup="dialog" aria-expanded="false">
+    <span id="sessDot" class="dot"></span>
+    <span id="sessProj" class="proj"></span>
+    <span id="sessTitle" class="title"></span>
+    <span id="followBadge" class="badge"></span>
+    <span class="chev" data-icon="chevron"></span>
+  </button>
+  <span id="saveState" class="save-state" hidden></span>
+</div>
+
+<div id="sessions" class="popover sessions-pop" role="dialog" aria-label="Claude sessions" hidden>
+  <div class="pop-head">
+    <h2>Claude sessions</h2>
+    <button id="sessionsClose" class="icon-btn sm" data-icon="close" aria-label="Close"></button>
+  </div>
+  <label class="follow-row">
+    <input type="checkbox" id="followChk">
+    <span><b>Follow the active session</b><small>Switches to whichever session Claude last wrote to. Picking a session below pins it.</small></span>
+  </label>
+  <div id="sessList" class="sess-list"></div>
+  <div class="pop-foot">
+    <span>Saved in .claude\scratchpad</span>
+    <button id="disconnectBtn" class="text-btn">Disconnect folder</button>
+  </div>
+</div>
+
+<div id="tabs" class="tabs" role="tablist" hidden>
+  <button id="tabNotes" class="tab" role="tab" aria-selected="true" title="Your notes (Alt+1)"><span data-icon="list"></span>Notes <span id="tabNotesN" class="n"></span></button>
+  <button id="tabAnswer" class="tab" role="tab" aria-selected="false" title="Pick points from Claude's latest answer (Alt+2)"><span data-icon="sparkle"></span>Claude's answer <span id="ansDot" class="newdot" hidden></span></button>
+</div>
+
+<!-- ===== Notes view ===== -->
+<section id="notesView" class="view">
+  <div id="toolbar" class="toolbar">
+    <button id="selToggle" class="text-btn">Select all</button>
+    <span id="summary" aria-live="polite"></span>
+    <div class="split">
+      <button id="copySel" class="btn primary" data-icon="copy" title="Copy selected notes (Ctrl+C)" disabled>
+        <span>Copy</span><span id="copyCount" class="count" hidden></span>
+      </button>
+      <button id="copyFmtBtn" class="btn primary caret" data-icon="chevron" title="Copy format" aria-haspopup="true" aria-expanded="false"></button>
+    </div>
+    <div id="copyMenu" class="menu" hidden>
+      <div class="menu-label">Copy as</div>
+      <label class="opt"><input type="radio" name="fmt" value="semi"><span><b>One line</b><small>first; second; third</small></span></label>
+      <label class="opt"><input type="radio" name="fmt" value="bullets"><span><b>Bullet list</b><small>- first</small></span></label>
+      <label class="opt"><input type="radio" name="fmt" value="numbered"><span><b>Numbered list</b><small>1. first</small></span></label>
+      <label class="opt"><input type="radio" name="fmt" value="markdown"><span><b>Markdown, for Jira / Confluence</b><small>**Questions** + bullets</small></span></label>
+      <div class="menu-label">Opening line <small>optional</small></div>
+      <input id="intro" class="field" placeholder="e.g. Follow up on these points:" autocomplete="off">
+      <div class="menu-label">Preview</div>
+      <pre id="fmtPreview" class="preview"></pre>
+    </div>
+  </div>
+
+  <main id="list">
+    <div id="rows" class="table" role="listbox" aria-multiselectable="true" aria-label="Open notes"></div>
+    <div id="allDone" class="table all-done" hidden>All notes copied ✓</div>
+    <button id="doneToggle" class="group-head" aria-expanded="true" hidden><span data-icon="chevron"></span><span id="doneLabel"></span></button>
+    <div id="doneRows" class="table" role="listbox" aria-multiselectable="true" aria-label="Copied notes"></div>
+    <div id="empty" class="empty">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <polygon points="32,32 2,32 11,11"  fill="#5b4b9a"/><polygon points="32,32 11,11 32,2"  fill="#1f6a73"/>
+        <polygon points="32,32 32,2 53,11"  fill="#4aa35a"/><polygon points="32,32 53,11 62,32" fill="#9ccb3b"/>
+        <polygon points="32,32 62,32 53,53" fill="#f5d02c"/><polygon points="32,32 53,53 32,62" fill="#f08a24"/>
+        <polygon points="32,32 32,62 11,53" fill="#e0383e"/><polygon points="32,32 11,53 2,32"  fill="#d8457f"/>
+        <polygon points="32,17 47,32 32,47 17,32" fill="#fff" fill-opacity=".38"/>
+      </svg>
+      <h2>Nothing noted yet</h2>
+      <p>Collect points from a long answer here, then paste them back into Claude Code in one go.</p>
+      <ul class="tips">
+        <li><kbd>Enter</kbd> adds what you type below</li>
+        <li>Click notes to select, <kbd>Ctrl</kbd> <kbd>C</kbd> copies them</li>
+        <li id="tipAnswer" hidden><b>Claude's answer</b> tab: click points to add them</li>
+        <li><kbd>Ctrl</kbd> <kbd>Enter</kbd> turns pasted lines into separate notes</li>
+        <li><kbd>?</kbd> shows every shortcut</li>
+      </ul>
+    </div>
+  </main>
+
+  <div id="footbar" class="footbar">
+    <button id="clearCopied" title="Delete every note marked as copied (undoable)"></button>
+    <button id="delSel" title="Delete the selected notes (Del, undoable)"></button>
+    <button id="clearAll" title="Delete all notes (click twice, undoable)">Clear all</button>
+  </div>
+</section>
+
+<!-- ===== Claude's answer view ===== -->
+<section id="answerView" class="view" hidden>
+  <div class="toolbar">
+    <button id="ansPrev" class="icon-btn sm" data-icon="left" title="Previous answer (←)" aria-label="Previous answer"></button>
+    <span id="ansMeta" class="ans-meta"></span>
+    <button id="ansNext" class="icon-btn sm" data-icon="right" title="Next answer (→)" aria-label="Next answer"></button>
+    <button id="ansAdd" class="btn primary" data-icon="plus" disabled><span id="ansAddLabel">Add as notes</span></button>
+  </div>
+  <main id="answerList">
+    <div id="ansWorking" class="working" hidden><span class="dot"></span>Claude is working on your latest prompt…</div>
+    <div id="ansPrompt" class="ans-prompt"></div>
+    <div id="ansBlocks" class="table"></div>
+    <details id="ansProgress" class="progress" hidden><summary id="ansProgressLabel"></summary><div id="ansProgressBlocks" class="table"></div></details>
+    <div id="ansEmpty" class="empty small" hidden>
+      <h2>No answer yet</h2>
+      <p>Once Claude replies in this session, its answer shows up here, split into points you can click.</p>
+    </div>
+  </main>
+</section>
+
+<footer id="composer" class="composer">
+  <div class="box">
+    <textarea id="input" rows="2" placeholder="Write a note…" aria-label="New note" autofocus></textarea>
+    <div class="box-row">
+      <div class="types" role="group" aria-label="Note type">
+        <button data-type="q" aria-pressed="false" title="Question (or start with ? )"></button>
+        <button data-type="todo" aria-pressed="false" title="To-do (or start with [] )"></button>
+        <button data-type="risk" aria-pressed="false" title="Concern (or start with ! )"></button>
+      </div>
+      <span class="hint"><kbd>Enter</kbd> add · <kbd>Shift</kbd> <kbd>Enter</kbd> new line · <kbd>?</kbd> shortcuts</span>
+      <button id="add" class="btn primary sm" title="Add note (Enter)">Add</button>
+    </div>
+  </div>
+</footer>
+
+<div id="keys" class="popover" role="dialog" aria-label="Keyboard shortcuts" hidden>
+  <div class="pop-head">
+    <h2>Shortcuts</h2>
+    <button id="keysClose" class="icon-btn sm" data-icon="close" aria-label="Close"></button>
+  </div>
+  <h3>Write</h3>
+  <dl>
+    <dt><kbd>Enter</kbd></dt><dd>Add note</dd>
+    <dt><kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>New line</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd>One note per line (bullets stripped)</dd>
+    <dt>Start with <kbd>?</kbd> <kbd>[]</kbd> <kbd>!</kbd></dt><dd>Question · to-do · concern</dd>
+    <dt>Any key</dt><dd>Start typing a new note</dd>
+  </dl>
+  <h3>Select &amp; arrange</h3>
+  <dl>
+    <dt>Click</dt><dd>Select / deselect</dd>
+    <dt><kbd>Shift</kbd> + click</dt><dd>Select a range</dd>
+    <dt><kbd>Ctrl</kbd> + click</dt><dd>Toggle, even on the text</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move between notes (<kbd>Shift</kbd> extends)</dd>
+    <dt><kbd>Space</kbd></dt><dd>Toggle the focused note</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>A</kbd></dt><dd>Select all</dd>
+    <dt>Drag the number</dt><dd>Reorder (or <kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd>)</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Clear selection</dd>
+  </dl>
+  <h3>Act</h3>
+  <dl>
+    <dt><kbd>Ctrl</kbd> <kbd>C</kbd></dt><dd>Copy selected in the chosen format</dd>
+    <dt>Click text · <kbd>F2</kbd></dt><dd>Edit (<kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels)</dd>
+    <dt><kbd>Del</kbd></dt><dd>Delete selected</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Undo delete</dd>
+  </dl>
+  <h3>Claude's answer</h3>
+  <dl>
+    <dt>Click a point</dt><dd>Select it (<kbd>Shift</kbd> for a range)</dd>
+    <dt><kbd>Enter</kbd></dt><dd>Add selected points as notes</dd>
+    <dt>Highlight text</dt><dd>Then “Add highlighted text”</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Earlier / later answers</dd>
+  </dl>
+  <h3>View</h3>
+  <dl>
+    <dt><kbd>Alt</kbd> <kbd>1</kbd> · <kbd>Alt</kbd> <kbd>2</kbd></dt><dd>Notes · Claude's answer</dd>
+    <dt><kbd>Alt</kbd> <kbd>P</kbd></dt><dd>Presentation mode</dd>
+    <dt><kbd>Alt</kbd> <kbd>T</kbd></dt><dd>Light / dark</dd>
+    <dt><kbd>?</kbd></dt><dd>This panel</dd>
+  </dl>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite">
+  <span id="toastIcon"></span><span id="toastMsg"></span>
+  <button id="toastAction" class="toast-action" hidden></button>
+</div>
+
+<script>
+const KEY = "scratchpad.notes.v1", DRAFT_KEY = "scratchpad.draft";
+const THEME_KEY = "scratchpad.theme", PRESENT_KEY = "scratchpad.present";
+
+const ICONS = {
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  chevron: '<path d="M7 10l5 5 5-5"/>',
+  left: '<path d="M15 6l-6 6 6 6"/>',
+  right: '<path d="M9 6l6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
+  grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>',
+  q: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/>',
+  todo: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+  risk: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 7.5h.01"/>',
+};
+const icon = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&" + "quot;" }[c]));
+
+const TYPES = { q: "Question", todo: "To-do", risk: "Concern" };
+const TYPE_ORDER = ["q", "todo", "risk", ""];
+const GROUP_TITLES = { q: "Questions", todo: "To-dos", risk: "Concerns", "": "Notes" };
+
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+const listEl = $("list"), rowsEl = $("rows"), doneEl = $("doneRows"), input = $("input"), keysEl = $("keys");
+
+// ---------- state ----------
+let notes = load();                 // [{ id, text, copied, type }]
+const selected = new Set();
+let anchorId = null;                // start of a Shift range
+let cursorId = null;                // keyboard-focused row
+const undoStack = [];               // each entry: [{ note, index }]
+let fresh = new Set(), flashing = new Set();
+let view = "notes";                 // notes | answer
+let doneCollapsed = localStorage.getItem("scratchpad.doneCollapsed") === "1";
+let composeType = "";
+
+function load(raw = localStorage.getItem(KEY)) {
+  try {
+    const v = JSON.parse(raw || "[]");
+    return Array.isArray(v) ? v.map(n => ({
+      id: String(n.id), text: String(n.text ?? ""), copied: !!n.copied, type: TYPES[n.type] ? n.type : "",
+    })) : [];
+  } catch { return []; }
+}
+// Connected to a session: notes go to its file. Otherwise they stay in the browser.
+const save = () => fsx.current ? scheduleWrite() : localStorage.setItem(KEY, JSON.stringify(notes));
+const byId = id => notes.find(n => n.id === id);
+const idxOf = id => notes.findIndex(n => n.id === id);
+const rowEl = id => $("notesView").querySelector(`.note[data-id="${CSS.escape(id)}"]`);
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// Order the user actually sees: open notes, then copied notes (unless folded away)
+const visibleIds = () => [...notes.filter(n => !n.copied), ...(doneCollapsed ? [] : notes.filter(n => n.copied))].map(n => n.id);
+
+// ---------- rendering ----------
+function row(n, i) {
+  const el = document.createElement("div");
+  el.className = "note" + (n.copied ? " copied" : "") + (fresh.has(n.id) ? " fresh" : "") + (flashing.has(n.id) ? " flash" : "");
+  el.dataset.id = n.id;
+  el.setAttribute("role", "option");
+  el.tabIndex = -1;
+  el.innerHTML = `
+    <span class="check" aria-hidden="true">${icon("check")}</span>
+    <span class="idx" title="Drag to reorder"><span class="num">${i + 1}</span><span class="grip">${icon("grip")}</span></span>
+    <div class="body">
+      ${n.type ? `<button class="chip ${n.type}" data-act="type" title="${TYPES[n.type]} · click to change">${icon(n.type)}<span class="lbl">${TYPES[n.type]}</span></button>` : ""}
+      <div class="text"></div>
+    </div>
+    <div class="side">
+      <div class="actions">
+        ${n.type ? "" : `<button class="icon-btn sm" data-act="type" title="Mark as question / to-do / concern" aria-label="Set type">${icon("tag")}</button>`}
+        <button class="icon-btn sm" data-act="copy" title="Copy this note" aria-label="Copy note">${icon("copy")}</button>
+        <button class="icon-btn sm danger" data-act="delete" title="Delete note" aria-label="Delete note">${icon("trash")}</button>
+      </div>
+      ${n.copied ? `<button class="pill" data-act="unmark" title="Mark as not copied">${icon("check")}<span class="on">Copied</span><span class="off">Unmark</span></button>` : ""}
+    </div>`;
+  el.querySelector(".text").textContent = n.text;
+  return el;
+}
+
+function render() {
+  const focused = document.activeElement?.closest?.(".note:not(.editing)")?.dataset.id;
+  for (const id of [...selected]) if (!byId(id)) selected.delete(id);
+  if (cursorId && !byId(cursorId)) cursorId = null;
+  if (anchorId && !byId(anchorId)) anchorId = null;
+
+  const open = notes.filter(n => !n.copied), done = notes.filter(n => n.copied);
+  rowsEl.replaceChildren(...open.map(row));
+  doneEl.replaceChildren(...(doneCollapsed ? [] : done.map(row)));
+  rowsEl.hidden = !open.length;
+  $("allDone").hidden = !!open.length || !done.length;
+  $("doneToggle").hidden = !done.length;
+  $("doneToggle").setAttribute("aria-expanded", !doneCollapsed);
+  $("doneLabel").textContent = `Copied (${done.length})`;
+  doneEl.hidden = doneCollapsed || !done.length;
+  $("empty").hidden = !!notes.length;
+  fresh = new Set(); flashing = new Set();
+  paint();
+  if (focused && rowEl(focused)) rowEl(focused).focus({ preventScroll: true });
+}
+
+// Cheap update for selection / counters, without rebuilding rows
+function paint() {
+  for (const id of [...selected]) if (!visibleIds().includes(id)) selected.delete(id);
+  const k = selected.size, total = notes.length, copied = notes.filter(n => n.copied).length;
+  const focusId = cursorId ?? visibleIds()[0];
+  for (const el of $("notesView").querySelectorAll(".note")) {
+    const on = selected.has(el.dataset.id);
+    el.classList.toggle("selected", on);
+    el.setAttribute("aria-selected", on);
+    el.tabIndex = el.dataset.id === focusId ? 0 : -1;   // roving tabindex
+  }
+  $("toolbar").hidden = !total;
+  $("summary").innerHTML = k
+    ? `<b>${k}</b> of ${total} selected`
+    : `${plural(total, "note")}${copied ? ` · <span class="ok">${copied} copied</span>` : ""}`
+      + (copied < total ? ` · <span class="nudge">click notes to select</span>` : "");
+  $("selToggle").textContent = total && k === visibleIds().length ? "Deselect all" : "Select all";
+  $("copySel").disabled = !k;
+  $("copyCount").hidden = !k;
+  $("copyCount").textContent = k;
+  $("copySel").title = `Copy selected notes as ${FORMATS[fmt].label.toLowerCase()} (Ctrl+C)`;
+
+  $("footbar").hidden = !total;
+  $("clearCopied").hidden = !copied;
+  $("clearCopied").textContent = `Clear ${copied} copied`;
+  $("delSel").hidden = !k;
+  $("delSel").textContent = `Delete ${k} selected`;
+  $("tabNotesN").textContent = total || "";
+  document.title = total ? `Scratchpad (${total})` : "Scratchpad";
+  if (!$("copyMenu").hidden) paintPreview();
+}
+
+function focusRow(id) {
+  const el = rowEl(id);
+  if (!el) return;
+  cursorId = id;
+  paint();
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: "nearest" });
+}
+
+// ---------- selection ----------
+function select(id, mode) {
+  const order = visibleIds();
+  if (mode === "range" && anchorId && order.includes(anchorId)) {
+    const a = order.indexOf(anchorId), b = order.indexOf(id);
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) selected.add(order[i]);
+  } else {
+    selected.has(id) ? selected.delete(id) : selected.add(id);
+    anchorId = id;
+  }
+  cursorId = id;
+  paint();
+}
+
+// ---------- notes ----------
+// "? text" = question, "! text" = concern, "[] text" / "todo: text" = to-do
+function parseType(text) {
+  const m = text.match(/^\s*(\?|!|\[\s?\]|todo:)\s+/i);
+  if (!m) return { text, type: "" };
+  const t = m[1] === "?" ? "q" : m[1] === "!" ? "risk" : "todo";
+  return { text: text.slice(m[0].length), type: t };
+}
+
+function addNotes(texts, { type = "", fromComposer = false } = {}) {
+  const items = texts.map(t => t.replace(/\s+$/, "")).filter(t => t.trim());
+  if (!items.length) return 0;
+  for (const raw of items) {
+    const p = parseType(raw);
+    const n = { id: uid(), text: p.text, copied: false, type: p.type || type };
+    notes.push(n); fresh.add(n.id);
+  }
+  save(); render();
+  listEl.scrollTop = listEl.scrollHeight;
+  if (fromComposer) {
+    input.value = ""; localStorage.removeItem(DRAFT_KEY); autosize();
+    setComposeType("");
+  }
+  return items.length;
+}
+function add() {
+  const n = addNotes([input.value], { type: composeType, fromComposer: true });
+  input.focus();
+  if (!n) return;
+  if (view !== "notes") toast("Added to your notes", { action: { label: "View", fn: () => setView("notes") } });
+}
+function addSplit() {
+  const lines = input.value.split(/\r?\n/).map(l => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim());
+  const n = addNotes(lines, { type: composeType, fromComposer: true });
+  input.focus();
+  if (n > 1) toast(`Added ${n} notes`);
+}
+
+function removeIds(ids, label) {
+  const set = new Set(ids);
+  const gone = notes.map((note, index) => ({ note, index })).filter(x => set.has(x.note.id));
+  if (!gone.length) return;
+  undoStack.push(gone);
+  if (undoStack.length > 30) undoStack.shift();
+  notes = notes.filter(n => !set.has(n.id));
+  save(); render();
+  toast(label ?? (gone.length > 1 ? `Deleted ${gone.length} notes` : "Note deleted"), { action: { label: "Undo", fn: undo }, icon: "trash" });
+}
+
+function undo() {
+  const gone = undoStack.pop();
+  if (!gone) return;
+  for (const { note, index } of gone) {          // ascending order puts every note back in its slot
+    notes.splice(Math.min(index, notes.length), 0, note);
+    fresh.add(note.id);
+  }
+  save(); render();
+  toast(`Restored ${plural(gone.length, "note")}`);
+}
+
+function cycleType(n) {
+  n.type = TYPE_ORDER[(TYPE_ORDER.indexOf(n.type) + 1) % TYPE_ORDER.length];
+  save(); render();
+}
+
+// Move a note one step within its group (open / copied)
+function nudge(id, dir) {
+  const n = byId(id), group = notes.filter(x => x.copied === n.copied);
+  const gi = group.indexOf(n), other = group[gi + dir];
+  if (!other) return;
+  const a = idxOf(id), b = idxOf(other.id);
+  [notes[a], notes[b]] = [notes[b], notes[a]];
+  save(); render(); focusRow(id);
+}
+
+// ---------- copy formats ----------
+const FORMATS = {
+  semi: { label: "One line" },
+  bullets: { label: "Bullet list" },
+  numbered: { label: "Numbered list" },
+  markdown: { label: "Markdown" },
+};
+let fmt = FORMATS[localStorage.getItem("scratchpad.copyFormat")] ? localStorage.getItem("scratchpad.copyFormat") : "semi";
+let intro = localStorage.getItem("scratchpad.copyIntro") || "";
+
+function formatNotes(picked, f = fmt) {
+  const typed = picked.some(n => n.type);
+  const groups = typed
+    ? TYPE_ORDER.map(t => ({ title: GROUP_TITLES[t], items: picked.filter(n => n.type === t) })).filter(g => g.items.length)
+    : [{ title: "", items: picked }];
+  const txt = n => n.text.trim();
+  const indent = (s, pad) => s.replace(/\n/g, "\n" + pad);
+  let k = 0, body;
+  if (f === "semi") {
+    body = groups.map(g => (g.title ? g.title + ": " : "") + g.items.map(txt).join("; ")).join(" | ");
+  } else if (f === "bullets") {
+    body = groups.map(g => (g.title ? g.title + ":\n" : "") + g.items.map(n => "- " + indent(txt(n), "  ")).join("\n")).join("\n\n");
+  } else if (f === "numbered") {
+    body = groups.map(g => (g.title ? g.title + ":\n" : "") + g.items.map(n => `${++k}. ` + indent(txt(n), "   ")).join("\n")).join("\n\n");
+  } else {
+    body = groups.map(g => (g.title ? `**${g.title}**\n` : "")
+      + g.items.map(n => (n.type === "todo" ? "- [ ] " : "- ") + indent(txt(n), "  ")).join("\n")).join("\n\n");
+  }
+  const lead = intro.trim();
+  return lead ? lead + (f === "semi" ? " " : "\n") + body : body;
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const back = document.activeElement, t = document.createElement("textarea");
+    t.value = text; t.style.cssText = "position:fixed;opacity:0";
+    document.body.append(t); t.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch {}
+    t.remove(); back?.focus?.({ preventScroll: true });
+    return ok;
+  }
+}
+
+async function copyIds(ids, { clearSelection = true } = {}) {
+  const order = new Map(visibleIds().map((id, i) => [id, i]));
+  const picked = notes.filter(n => ids.includes(n.id)).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  if (!picked.length) return;
+  if (!await copyText(formatNotes(picked))) {
+    toast("Couldn't reach the clipboard. Try again.", { error: true });
+    return;
+  }
+  picked.forEach(n => { n.copied = true; flashing.add(n.id); });
+  if (clearSelection) selected.clear();
+  save(); render();
+  toast(picked.length > 1 ? `Copied ${picked.length} notes · ${FORMATS[fmt].label.toLowerCase()}` : "Copied");
+}
+
+function paintPreview() {
+  const sel = notes.filter(n => selected.has(n.id));
+  const sample = sel.length ? sel : notes.slice(0, 3);
+  const demo = sample.length ? sample : [{ text: "First point", type: "" }, { text: "Second point", type: "" }];
+  $("fmtPreview").textContent = formatNotes(demo.slice(0, 6));
+}
+function toggleCopyMenu(show = $("copyMenu").hidden) {
+  $("copyMenu").hidden = !show;
+  $("copyFmtBtn").setAttribute("aria-expanded", show);
+  if (show) {
+    document.querySelector(`input[name=fmt][value=${fmt}]`).checked = true;
+    $("intro").value = intro;
+    paintPreview();
+  }
+}
+document.querySelectorAll("input[name=fmt]").forEach(r => r.onchange = () => {
+  fmt = r.value; localStorage.setItem("scratchpad.copyFormat", fmt); paint(); paintPreview();
+});
+$("intro").oninput = () => { intro = $("intro").value; localStorage.setItem("scratchpad.copyIntro", intro); paintPreview(); };
+$("intro").onkeydown = e => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); toggleCopyMenu(false); } };
+$("copyFmtBtn").onclick = () => toggleCopyMenu();
+
+// ---------- inline editing ----------
+function startEdit(el, x, y) {
+  const n = byId(el.dataset.id), t = el.querySelector(".text");
+  if (!n || el.classList.contains("editing")) return;
+  el.classList.add("editing");
+  t.contentEditable = "plaintext-only";
+  if (t.contentEditable !== "plaintext-only") t.contentEditable = "true";
+  t.focus();
+
+  // Put the caret where the user clicked, or at the end
+  const r = document.createRange();
+  const p = x != null && document.caretPositionFromPoint?.(x, y);
+  const cr = x != null && !p && document.caretRangeFromPoint?.(x, y);
+  const node = p ? p.offsetNode : cr ? cr.startContainer : null;
+  if (node && t.contains(node)) r.setStart(node, p ? p.offset : cr.startOffset);
+  else { r.selectNodeContents(t); r.collapse(false); }
+  getSelection().removeAllRanges(); getSelection().addRange(r);
+
+  const finish = (commit, refocus) => {
+    t.removeEventListener("keydown", onKey);
+    t.removeEventListener("blur", onBlur);
+    const v = t.innerText.replace(/\n+$/, "");
+    t.contentEditable = "false";
+    if (commit && !v.trim()) { removeIds([n.id]); return; }
+    if (commit && v !== n.text) { n.text = v; n.copied = false; save(); render(); if (refocus) focusRow(n.id); return; }
+    // Unchanged: replace just this row, so a click that ended the edit still lands on its target
+    const group = notes.filter(x => x.copied === n.copied);
+    el.replaceWith(row(n, group.indexOf(n)));
+    paint();
+    if (refocus) focusRow(n.id);
+  };
+  const onKey = e => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false, true); }
+    else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.stopPropagation(); finish(true, true); }
+  };
+  const onBlur = () => finish(true, false);
+  t.addEventListener("keydown", onKey);
+  t.addEventListener("blur", onBlur);
+}
+
+// ---------- row interactions (both groups) ----------
+let suppressClick = false;
+for (const container of [rowsEl, doneEl]) {
+  container.addEventListener("mousedown", e => {
+    const el = e.target.closest(".note");
+    // Shift/Ctrl+click selects notes; stop the browser from highlighting text instead
+    if (el && !el.classList.contains("editing") && (e.shiftKey || e.ctrlKey || e.metaKey)) e.preventDefault();
+  });
+  container.addEventListener("click", e => {
+    const el = e.target.closest(".note");
+    if (!el) return;
+    if (suppressClick) { suppressClick = false; return; }
+    const id = el.dataset.id, btn = e.target.closest("button[data-act]"), n = byId(id);
+    if (btn) {
+      if (btn.dataset.act === "copy") copyIds([id], { clearSelection: false });
+      if (btn.dataset.act === "delete") removeIds([id]);
+      if (btn.dataset.act === "unmark") { n.copied = false; save(); render(); }
+      if (btn.dataset.act === "type") cycleType(n);
+      return;
+    }
+    if (el.classList.contains("editing")) return;
+    if (e.shiftKey) return select(id, "range");
+    if (e.ctrlKey || e.metaKey) return select(id, "toggle");
+    if (getSelection().toString()) return;                     // user was highlighting text
+    if (e.target.closest(".text")) return startEdit(el, e.clientX, e.clientY);
+    select(id, "toggle");
+  });
+  container.addEventListener("focusin", e => {
+    const el = e.target.closest(".note");
+    if (el && !el.classList.contains("editing")) { cursorId = el.dataset.id; paint(); }
+  });
+  container.addEventListener("pointerdown", startDrag);
+}
+
+// ---------- drag to reorder (by the row number) ----------
+let drag = null;
+function startDrag(e) {
+  const handle = e.target.closest(".idx");
+  const el = handle?.closest(".note");
+  if (!el || el.classList.contains("editing") || e.button !== 0) return;
+  e.preventDefault();
+  const rows = [...el.parentElement.children];
+  drag = {
+    el, rows, from: rows.indexOf(el), to: rows.indexOf(el), startY: e.clientY, moved: false,
+    mids: rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }),
+    h: el.getBoundingClientRect().height,
+  };
+  handle.setPointerCapture(e.pointerId);
+  handle.addEventListener("pointermove", moveDrag);
+  handle.addEventListener("pointerup", endDrag, { once: true });
+  handle.addEventListener("pointercancel", endDrag, { once: true });
+}
+function moveDrag(e) {
+  if (!drag) return;
+  const dy = e.clientY - drag.startY;
+  if (!drag.moved && Math.abs(dy) < 4) return;
+  if (!drag.moved) { drag.moved = true; drag.el.classList.add("dragging"); }
+  drag.el.style.transform = `translateY(${dy}px)`;
+  const center = drag.mids[drag.from] + dy;
+  let to = drag.from;
+  while (to < drag.rows.length - 1 && center > drag.mids[to + 1]) to++;
+  while (to > 0 && center < drag.mids[to - 1]) to--;
+  drag.to = to;
+  drag.rows.forEach((r, i) => {
+    if (r === drag.el) return;
+    const shift = drag.from < to && i > drag.from && i <= to ? -drag.h : drag.from > to && i >= to && i < drag.from ? drag.h : 0;
+    r.style.transform = shift ? `translateY(${shift}px)` : "";
+  });
+}
+function endDrag(e) {
+  e.target.removeEventListener("pointermove", moveDrag);
+  const d = drag; drag = null;
+  if (!d) return;
+  if (!d.moved) return;                               // plain click on the number: let it select
+  suppressClick = true;
+  setTimeout(() => { suppressClick = false; }, 0);
+  if (d.to !== d.from) {
+    // Reorder the group's ids, then write them back into the group's slots in `notes`
+    const ids = d.rows.map(r => r.dataset.id);
+    const [moved] = ids.splice(d.from, 1);
+    ids.splice(d.to, 0, moved);
+    const slots = ids.map(id => idxOf(id)).sort((a, b) => a - b);
+    const byIdMap = new Map(notes.map(n => [n.id, n]));
+    slots.forEach((slot, i) => { notes[slot] = byIdMap.get(ids[i]); });
+    save();
+  }
+  render();
+}
+
+// ---------- composer ----------
+function autosize() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight + 4, innerHeight * .4) + "px";
+}
+function setComposeType(t) {
+  composeType = t;
+  document.querySelectorAll(".types button").forEach(b => b.setAttribute("aria-pressed", b.dataset.type === t));
+  input.placeholder = t ? `Write a ${TYPES[t].toLowerCase()}…` : "Write a note…";
+}
+document.querySelectorAll(".types button").forEach(b => {
+  b.innerHTML = icon(b.dataset.type);
+  b.onclick = () => { setComposeType(composeType === b.dataset.type ? "" : b.dataset.type); input.focus(); };
+});
+input.value = localStorage.getItem(DRAFT_KEY) || "";
+input.addEventListener("input", () => { autosize(); localStorage.setItem(DRAFT_KEY, input.value); });
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    e.ctrlKey || e.metaKey ? addSplit() : add();
+  }
+});
+$("add").onclick = () => add();
+// The toast floats just above the delete row and composer, whatever their height
+const placeToast = () => root.style.setProperty("--composer-h", $("composer").offsetHeight + $("footbar").offsetHeight + "px");
+const ro = new ResizeObserver(placeToast);
+ro.observe($("composer")); ro.observe($("footbar"));
+
+// ---------- global keyboard ----------
+document.addEventListener("keydown", e => {
+  const a = document.activeElement;
+  const inInput = a === input, inField = inInput || a?.tagName === "INPUT", editing = !!a?.isContentEditable;
+  const onRow = a?.classList?.contains("note") ? a : null;
+  const mod = e.ctrlKey || e.metaKey, k = e.key, lk = k.toLowerCase();
+
+  if (k === "Escape") {
+    if (!keysEl.hidden) return toggleKeys(false);
+    if (!$("sessions").hidden) return toggleSessions(false);
+    if (!$("copyMenu").hidden) return toggleCopyMenu(false);
+    if (inInput) return input.blur();
+    if (view === "answer" && ans.sel.size) { ans.sel.clear(); return paintAnswer(); }
+    if (selected.size) { selected.clear(); paint(); }
+    return;
+  }
+  if (e.altKey && !mod && lk === "p") { e.preventDefault(); return setPresent(root.dataset.present !== "on"); }
+  if (e.altKey && !mod && lk === "t") { e.preventDefault(); return setTheme(root.dataset.theme === "dark" ? "light" : "dark"); }
+  if (e.altKey && !mod && (k === "1" || k === "2") && !$("tabs").hidden) { e.preventDefault(); return setView(k === "1" ? "notes" : "answer"); }
+  if (editing) return;
+
+  if (mod && lk === "c" && view === "notes") {
+    if (inInput && input.selectionStart !== input.selectionEnd) return;   // normal copy inside the box
+    if (!inInput && getSelection().toString()) return;                   // normal copy of highlighted text
+    const ids = selected.size ? [...selected] : onRow ? [onRow.dataset.id] : [];
+    if (ids.length) { e.preventDefault(); copyIds(ids); }
+    return;
+  }
+  if (inField) {
+    if (inInput && k === "ArrowUp" && !input.value && view === "notes" && visibleIds().length) { e.preventDefault(); focusRow(visibleIds().at(-1)); }
+    return;
+  }
+  if (k === "?") { e.preventDefault(); return toggleKeys(); }
+
+  if (view === "answer") {
+    if (k === "ArrowLeft") { e.preventDefault(); return stepAnswer(-1); }
+    if (k === "ArrowRight") { e.preventDefault(); return stepAnswer(1); }
+    if (mod && lk === "a") { e.preventDefault(); ans.order.forEach(key => ans.sel.add(key)); return paintAnswer(); }
+    if (k === "Enter" && !e.shiftKey && !input.value.trim() && (ans.sel.size || ans.highlight)) { e.preventDefault(); return addFromAnswer(); }
+  } else {
+    if (mod && lk === "a") { if (notes.length) { e.preventDefault(); visibleIds().forEach(id => selected.add(id)); paint(); } return; }
+    if (mod && lk === "z") { e.preventDefault(); return undo(); }
+    if (k === "Delete" || k === "Backspace") {
+      const ids = selected.size ? [...selected] : onRow ? [onRow.dataset.id] : [];
+      if (ids.length) { e.preventDefault(); removeIds(ids); }
+      return;
+    }
+    if (onRow && e.altKey && (k === "ArrowUp" || k === "ArrowDown")) { e.preventDefault(); return nudge(onRow.dataset.id, k === "ArrowUp" ? -1 : 1); }
+    if (k === "ArrowDown" || k === "ArrowUp") {
+      const order = visibleIds();
+      if (!order.length) return;
+      e.preventDefault();
+      const down = k === "ArrowDown", cur = onRow ? order.indexOf(onRow.dataset.id) : down ? -1 : order.length;
+      if (down && onRow && cur === order.length - 1 && !e.shiftKey) return input.focus();
+      const next = order[Math.max(0, Math.min(order.length - 1, cur + (down ? 1 : -1)))];
+      if (e.shiftKey) { if (onRow) selected.add(onRow.dataset.id); selected.add(next); }
+      return focusRow(next);
+    }
+    if (onRow && k === " ") { e.preventDefault(); return select(onRow.dataset.id, "toggle"); }
+    if (onRow && k === "F2") { e.preventDefault(); return startEdit(onRow); }
+  }
+  if (k === "Enter") {
+    e.preventDefault();
+    if (input.value.trim() && !e.shiftKey) return add();       // a draft is waiting: Enter adds it
+    if (onRow && !e.shiftKey) return startEdit(onRow);
+    input.focus();
+    if (e.shiftKey) { input.setRangeText("\n", input.value.length, input.value.length, "end"); autosize(); }
+    return;
+  }
+  if (k.length === 1 && !mod && !e.altKey) input.focus();      // any printable key starts a new note
+});
+
+// ---------- toolbar & footbar ----------
+$("copySel").onclick = () => copyIds([...selected]);
+$("selToggle").onclick = () => {
+  const order = visibleIds(), all = selected.size === order.length;
+  selected.clear();
+  if (!all) order.forEach(id => selected.add(id));
+  paint();
+};
+$("doneToggle").onclick = () => {
+  doneCollapsed = !doneCollapsed;
+  localStorage.setItem("scratchpad.doneCollapsed", doneCollapsed ? "1" : "0");
+  render();
+};
+$("delSel").onclick = () => removeIds([...selected]);
+$("clearCopied").onclick = () => removeIds(notes.filter(n => n.copied).map(n => n.id), "Cleared copied notes");
+
+let armTimer = null;
+$("clearAll").onclick = () => {
+  if (!armTimer) {
+    $("clearAll").classList.add("armed");
+    $("clearAll").textContent = "Click again to clear all";
+    armTimer = setTimeout(disarm, 3000);
+    return;
+  }
+  disarm();
+  removeIds(notes.map(n => n.id), "Cleared all notes");
+};
+function disarm() {
+  clearTimeout(armTimer); armTimer = null;
+  $("clearAll").classList.remove("armed");
+  $("clearAll").textContent = "Clear all";
+}
+
+// ---------- toast ----------
+let toastTimer, toastFn = null;
+function toast(msg, { action = null, error = false, icon: ic = null } = {}) {
+  const el = $("toast");
+  $("toastIcon").innerHTML = icon(error ? "close" : ic || "check");
+  $("toastMsg").textContent = msg;
+  $("toastAction").hidden = !action;
+  $("toastAction").textContent = action?.label ?? "";
+  toastFn = action?.fn ?? null;
+  el.classList.toggle("has-action", !!action);
+  el.classList.toggle("error", error);
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), action ? 6000 : 1800);
+}
+$("toast").onmouseenter = () => clearTimeout(toastTimer);          // hovering keeps it open
+$("toast").onmouseleave = () => { toastTimer = setTimeout(() => $("toast").classList.remove("show"), 1500); };
+$("toastAction").onclick = () => { $("toast").classList.remove("show"); toastFn?.(); };
+
+// ---------- view: theme, presentation, tabs, shortcuts ----------
+function setTheme(t) {
+  root.dataset.theme = t;
+  localStorage.setItem(THEME_KEY, t);
+  $("theme").innerHTML = icon(t === "dark" ? "sun" : "moon");
+  $("theme").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+}
+function setPresent(on) {
+  root.dataset.present = on ? "on" : "off";
+  localStorage.setItem(PRESENT_KEY, on ? "1" : "0");
+  $("present").setAttribute("aria-pressed", on);
+  autosize();
+}
+function setView(v) {
+  if (v === "answer" && $("tabs").hidden) v = "notes";
+  view = v;
+  $("notesView").hidden = v !== "notes";
+  $("answerView").hidden = v !== "answer";
+  $("tabNotes").setAttribute("aria-selected", v === "notes");
+  $("tabAnswer").setAttribute("aria-selected", v === "answer");
+  toggleCopyMenu(false);
+  if (v === "answer") { ans.unseen = false; $("ansDot").hidden = true; refreshAnswer().then(renderAnswer); }
+  placeToast();
+}
+function toggleKeys(show = keysEl.hidden) {
+  keysEl.hidden = !show;
+  $("help").setAttribute("aria-expanded", show);
+}
+$("theme").onclick = () => setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+$("present").onclick = () => setPresent(root.dataset.present !== "on");
+$("help").onclick = () => toggleKeys();
+$("keysClose").onclick = () => toggleKeys(false);
+$("tabNotes").onclick = () => setView("notes");
+$("tabAnswer").onclick = () => setView("answer");
+document.addEventListener("mousedown", e => {
+  if (!keysEl.hidden && !keysEl.contains(e.target) && !$("help").contains(e.target)) toggleKeys(false);
+  if (!$("copyMenu").hidden && !$("copyMenu").contains(e.target) && !$("copyFmtBtn").contains(e.target)) toggleCopyMenu(false);
+});
+
+// Keep several open copies of the pad in sync (browser-only mode)
+window.addEventListener("storage", e => {
+  if (fsx.current || e.key !== KEY || document.querySelector(".note.editing")) return;
+  notes = load(e.newValue); render();
+});
+
+// ---------- Claude sessions via the .claude folder ----------
+// Claude Code writes each session to .claude/projects/<project>/<session-id>.jsonl.
+// The most recently modified transcript is the active session; notes go to .claude/scratchpad/<session-id>.json.
+const fsx = {
+  state: "off",            // unsupported | off | reconnect | on
+  root: null, projects: null, notesDir: null,
+  sessions: [],            // newest first
+  current: null,           // session the notes belong to
+  follow: localStorage.getItem("scratchpad.follow") !== "0",
+  withNotes: new Set(),    // session ids that have a notes file
+  candidate: null, candidateHits: 0,
+  gen: 0,                  // bumps on every session switch, so stale async work can bail out
+};
+const LIVE_MS = 10 * 60 * 1000, POLL_MS = 3000, SHOWN = 20;
+
+const idb = (() => {
+  const open = () => new Promise((res, rej) => {
+    const r = indexedDB.open("scratchpad", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const run = async (mode, fn) => {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const t = db.transaction("kv", mode), req = fn(t.objectStore("kv"));
+      t.oncomplete = () => res(req.result); t.onerror = () => rej(t.error);
+    });
+  };
+  return { get: k => run("readonly", s => s.get(k)), set: (k, v) => run("readwrite", s => s.put(v, k)), del: k => run("readwrite", s => s.delete(k)) };
+})();
+
+const projectName = s => (s.cwd ? s.cwd.split(/[\\/]/).filter(Boolean).pop() : s.project.split("-").filter(Boolean).pop()) || "Claude";
+const ago = ms => {
+  const s = (Date.now() - ms) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+};
+
+async function connectFolder() {
+  let dir;
+  try { dir = await showDirectoryPicker({ id: "claude-folder", mode: "readwrite" }); }
+  catch (e) { if (e.name !== "AbortError") toast("Couldn't open the folder picker", { error: true }); return; }
+  if (dir.name === "projects") return toast("Pick the .claude folder itself, one level up", { error: true });
+  try { await dir.getDirectoryHandle("projects"); }
+  catch { return toast("That's not your .claude folder (no projects inside)", { error: true }); }
+  idb.set("root", dir).catch(() => {});   // remembered for next time; never block on it
+  await attach(dir);
+}
+
+async function reconnect() {
+  if (await fsx.root.requestPermission({ mode: "readwrite" }) === "granted") attach(fsx.root);
+}
+
+async function attach(dir) {
+  fsx.root = dir;
+  fsx.projects = await dir.getDirectoryHandle("projects");
+  fsx.notesDir = await dir.getDirectoryHandle("scratchpad", { create: true });
+  fsx.state = "on";
+  for await (const [name] of fsx.notesDir.entries()) if (name.endsWith(".json")) fsx.withNotes.add(name.slice(0, -5));
+  await scan();
+  const first = fsx.sessions[0];
+  if (first) {
+    const pinned = !fsx.follow && fsx.sessions.find(s => s.id === localStorage.getItem("scratchpad.pinned"));
+    await openSession(pinned || first, { migrate: true });
+  }
+  paintSession();
+  clearInterval(fsx.timer);
+  fsx.timer = setInterval(poll, POLL_MS);
+}
+
+async function disconnect() {
+  await flush();
+  clearInterval(fsx.timer);
+  idb.del("root").catch(() => {});
+  Object.assign(fsx, { state: "off", root: null, projects: null, notesDir: null, sessions: [], current: null });
+  notes = load(); selected.clear(); undoStack.length = 0;
+  toggleSessions(false); setView("notes"); render(); paintSession();
+  toast("Disconnected. Notes stay in .claude\\scratchpad");
+}
+
+// List transcripts, newest first. Only top-level *.jsonl; subagent transcripts live in subfolders.
+async function scan() {
+  const known = new Map(fsx.sessions.map(s => [s.id, s]));
+  const found = [];
+  for await (const [project, ph] of fsx.projects.entries()) {
+    if (ph.kind !== "directory") continue;
+    for await (const [name, fh] of ph.entries()) {
+      if (fh.kind !== "file" || !name.endsWith(".jsonl")) continue;
+      const f = await fh.getFile();
+      const id = name.slice(0, -6), s = known.get(id) ?? { id, project, handle: fh };
+      s.modified = f.lastModified; s.size = f.size;
+      found.push(s);
+    }
+  }
+  found.sort((a, b) => b.modified - a.modified);
+  fsx.sessions = found;
+  await Promise.all(found.slice(0, SHOWN).map(meta));
+  if (fsx.current) fsx.current = found.find(s => s.id === fsx.current.id) ?? fsx.current;
+}
+
+// Title and working folder. ai-title / custom-title lines are appended over time, so read the tail first.
+async function meta(s) {
+  if (s.metaSize === s.size) return;
+  try {
+    const f = await s.handle.getFile();
+    const parse = t => t.split("\n").map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+    const pick = list => {
+      for (const o of list) {
+        if (o.customTitle) s.custom = o.customTitle;
+        if (o.aiTitle) s.ai = o.aiTitle;
+        if (o.cwd) s.cwd = o.cwd;
+      }
+    };
+    pick(parse(await f.slice(Math.max(0, f.size - 262144)).text()));
+    if (!s.custom && !s.ai && !s.firstPrompt) {
+      const head = parse(await f.slice(0, 262144).text());
+      pick(head);
+      const u = head.find(o => o.type === "user" && !o.isMeta && typeof o.message?.content === "string" && !o.message.content.startsWith("<"));
+      s.firstPrompt = u?.message.content.slice(0, 120).replace(/\s+/g, " ");
+    }
+    s.title = s.custom || s.ai || s.firstPrompt || "Untitled session";
+    s.metaSize = s.size;
+  } catch { s.title ??= "Untitled session"; }
+}
+
+async function poll() {
+  if (fsx.state !== "on" || fsx.polling) return;
+  fsx.polling = true;
+  const gen = fsx.gen;
+  try {
+    await scan();
+    const top = fsx.sessions[0];
+    // Follow the active session, but only once it has been newest for two polls (no flapping between parallel sessions).
+    // Re-check follow + gen after the await: a manual pick made meanwhile must win.
+    if (fsx.follow && gen === fsx.gen && top && top.id !== fsx.current?.id && !document.querySelector(".note.editing")) {
+      fsx.candidateHits = fsx.candidate === top.id ? fsx.candidateHits + 1 : 1;
+      fsx.candidate = top.id;
+      if (fsx.candidateHits >= 2) await openSession(top, { auto: true });
+    }
+    if (await refreshAnswer()) {
+      if (view !== "answer") $("ansDot").hidden = !ans.unseen;
+      else if (ans.highlight) ans.pending = true;   // don't wipe a highlight in progress
+      else renderAnswer();
+    }
+    paintSession();
+    if (!$("sessions").hidden) paintSessionList();
+  } catch (e) {
+    if (e.name === "NotAllowedError" || e.name === "SecurityError") { fsx.state = "reconnect"; clearInterval(fsx.timer); paintSession(); }
+  } finally { fsx.polling = false; }
+}
+
+async function readNotes(id) {
+  try {
+    const fh = await fsx.notesDir.getFileHandle(id + ".json");
+    const data = JSON.parse(await (await fh.getFile()).text());
+    return load(JSON.stringify(data.notes ?? []));
+  } catch { return null; }
+}
+
+async function openSession(s, { auto = false, migrate = false } = {}) {
+  const gen = ++fsx.gen;
+  await flush();
+  const fromFile = await readNotes(s.id);
+  if (gen !== fsx.gen) return;   // a newer switch started while we were reading
+  fsx.current = s;
+  fsx.candidate = null; fsx.candidateHits = 0;
+  notes = fromFile ?? [];
+  // First connect: move the browser-only notes into the active session so nothing is lost
+  const local = load();
+  if (migrate && local.length) {
+    const ids = new Set(notes.map(n => n.id));
+    notes.push(...local.filter(n => !ids.has(n.id)));
+    localStorage.setItem("scratchpad.notes.backup", JSON.stringify(local));
+    localStorage.removeItem(KEY);
+    scheduleWrite();
+    toast(`Moved ${plural(local.length, "note")} into this session`);
+  } else if (auto) {
+    toast(`Switched to ${projectName(s)} · ${s.title}`);
+  }
+  selected.clear(); undoStack.length = 0; anchorId = cursorId = null;
+  render(); paintSession();
+  listEl.scrollTop = listEl.scrollHeight;
+  await refreshAnswer();
+  if (view === "answer") renderAnswer();
+}
+
+let writeTimer = null, writing = Promise.resolve(), dirty = false;
+function scheduleWrite() {
+  dirty = true;
+  setSaveState("Saving…");
+  clearTimeout(writeTimer);
+  writeTimer = setTimeout(flush, 300);
+}
+function flush() {
+  clearTimeout(writeTimer);
+  if (!dirty || !fsx.current || fsx.state !== "on") return writing;
+  dirty = false;
+  const s = fsx.current;
+  // Don't litter the folder with empty files for sessions that never had notes
+  if (!notes.length && !fsx.withNotes.has(s.id)) { setSaveState(""); return writing; }
+  const data = JSON.stringify({ sessionId: s.id, project: projectName(s), cwd: s.cwd ?? null, title: s.title ?? null, updated: new Date().toISOString(), notes }, null, 2);
+  writing = writing.then(async () => {
+    const fh = await fsx.notesDir.getFileHandle(s.id + ".json", { create: true });
+    const w = await fh.createWritable();
+    await w.write(data); await w.close();
+    fsx.withNotes.add(s.id);
+    setSaveState("Saved");
+  }).catch(() => setSaveState("Not saved", true));
+  return writing;
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); else poll(); });
+window.addEventListener("pagehide", flush);
+
+function setSaveState(text, error = false) {
+  const el = $("saveState");
+  el.textContent = text; el.hidden = !text || fsx.state !== "on";
+  el.classList.toggle("error", error);
+  el.title = error ? "Couldn't write to .claude\\scratchpad. Your notes are still on screen." : "";
+}
+
+function paintSession() {
+  const st = fsx.state, s = fsx.current;
+  const dismissed = localStorage.getItem("scratchpad.connectDismissed") === "1";
+  $("sessionbar").hidden = st === "unsupported" || (st === "off" && dismissed);
+  $("connectCard").hidden = st !== "off" && st !== "reconnect";
+  $("connectTitle").textContent = st === "reconnect" ? "Reconnect to your sessions" : "Save notes per Claude session";
+  $("connectSub").textContent = st === "reconnect" ? "The browser needs your OK again" : "Connect your .claude folder once";
+  $("connectBtn").textContent = st === "reconnect" ? "Reconnect" : "Connect";
+  $("connectDismiss").hidden = st === "reconnect";
+  $("sessionBtn").hidden = st !== "on";
+  $("tabs").hidden = st !== "on";
+  $("tipAnswer").hidden = st !== "on";
+  if (st !== "on") { $("saveState").hidden = true; if (view === "answer") setView("notes"); return; }
+  $("sessDot").classList.toggle("live", !!s && Date.now() - s.modified < LIVE_MS);
+  $("sessProj").textContent = s ? projectName(s) : "No sessions yet";
+  $("sessTitle").textContent = s ? s.title : "";
+  $("followBadge").textContent = fsx.follow ? "Auto" : "Pinned";
+  $("followBadge").classList.toggle("auto", fsx.follow);
+  $("followBadge").title = fsx.follow ? "Follows whichever session is active" : "Stays on this session";
+  $("sessionBtn").title = s ? `${s.cwd ?? s.project}\nSession ${s.id}\nClick to switch session` : "";
+  $("followChk").checked = fsx.follow;
+}
+
+function paintSessionList() {
+  const list = $("sessList");
+  list.replaceChildren(...fsx.sessions.slice(0, SHOWN).map(s => {
+    const b = document.createElement("button");
+    b.className = "sess-item" + (s.id === fsx.current?.id ? " current" : "");
+    b.innerHTML = `<span class="dot${Date.now() - s.modified < LIVE_MS ? " live" : ""}"></span><span class="t"></span>`
+      + (fsx.withNotes.has(s.id) || s.id === fsx.current?.id && notes.length ? `<span class="badge">notes</span>` : "")
+      + `<span class="m"></span>`;
+    b.querySelector(".t").textContent = s.title;
+    b.querySelector(".m").textContent = `${projectName(s)} · ${ago(s.modified)}`;
+    b.onclick = async () => {
+      setFollow(false);
+      localStorage.setItem("scratchpad.pinned", s.id);
+      toggleSessions(false);
+      if (s.id !== fsx.current?.id) await openSession(s);
+    };
+    return b;
+  }));
+  if (!fsx.sessions.length) list.innerHTML = `<div class="m" style="padding:8px">No Claude sessions found yet.</div>`;
+}
+
+function setFollow(on) {
+  fsx.follow = on;
+  localStorage.setItem("scratchpad.follow", on ? "1" : "0");
+  paintSession();
+  if (on) poll();
+}
+function toggleSessions(show = $("sessions").hidden) {
+  $("sessions").hidden = !show;
+  $("sessionBtn").setAttribute("aria-expanded", show);
+  if (show) { toggleKeys(false); paintSessionList(); }
+}
+
+$("connectBtn").onclick = () => fsx.state === "reconnect" ? reconnect() : connectFolder();
+$("connectDismiss").onclick = () => { localStorage.setItem("scratchpad.connectDismissed", "1"); paintSession(); };
+$("sessionBtn").onclick = () => toggleSessions();
+$("sessionsClose").onclick = () => toggleSessions(false);
+$("followChk").onchange = e => setFollow(e.target.checked);
+$("disconnectBtn").onclick = disconnect;
+document.addEventListener("mousedown", e => {
+  if (!$("sessions").hidden && !$("sessions").contains(e.target) && !$("sessionBtn").contains(e.target)) toggleSessions(false);
+});
+
+async function initFolder() {
+  if (!("showDirectoryPicker" in window)) { fsx.state = "unsupported"; return paintSession(); }
+  paintSession();   // show the connect card right away; the stored folder may take a moment to load
+  const dir = await Promise.race([idb.get("root"), new Promise(r => setTimeout(r, 1500))]).catch(() => null);
+  if (!dir) return paintSession();
+  fsx.root = dir;
+  const perm = await dir.queryPermission({ mode: "readwrite" }).catch(() => "denied");
+  if (perm === "granted") return attach(dir).catch(() => { fsx.state = "reconnect"; paintSession(); });
+  fsx.state = "reconnect";
+  paintSession();
+}
+
+// ---------- Claude's answer: read the current transcript incrementally ----------
+// A turn = one typed prompt plus every text block Claude wrote after it. Tool calls and results are skipped.
+const ans = {
+  sid: null, offset: 0, turns: [], idx: -1, follow: true, unseen: false,
+  sel: new Set(), anchor: null, order: [], items: new Map(), highlight: "", shownIdx: -1,
+};
+const decoder = new TextDecoder();
+
+async function refreshAnswer() {
+  const s = fsx.current;
+  if (!s || fsx.state !== "on") return false;
+  if (ans.sid !== s.id) Object.assign(ans, { sid: s.id, offset: 0, turns: [], idx: -1, follow: true, unseen: false, shownIdx: -1 });
+  const f = await s.handle.getFile();
+  if (f.size < ans.offset) Object.assign(ans, { offset: 0, turns: [], idx: -1 });   // file was rewritten
+  if (f.size === ans.offset) return false;
+  const buf = new Uint8Array(await f.slice(ans.offset).arrayBuffer());
+  const nl = buf.lastIndexOf(10);
+  if (nl < 0) return false;                                                          // wait for a complete line
+  ans.offset += nl + 1;
+  let gotText = false, changed = false;
+  for (const line of decoder.decode(buf.subarray(0, nl)).split("\n")) {
+    let o;
+    try { o = JSON.parse(line); } catch { continue; }
+    if (o.isSidechain) continue;
+    if (o.type === "user" && !o.isMeta && !o.toolUseResult) {
+      const c = o.message?.content;
+      const t = typeof c === "string" ? c
+        : Array.isArray(c) && !c.some(b => b.type === "tool_result") ? c.filter(b => b.type === "text").map(b => b.text).join("\n") : "";
+      if (t.trim() && !/^\s*(<|\[Request interrupted)/.test(t)) { ans.turns.push({ prompt: t, ts: o.timestamp, texts: [] }); changed = true; }
+    } else if (o.type === "assistant") {
+      const texts = (o.message?.content || []).filter(b => b.type === "text" && b.text?.trim()).map(b => b.text);
+      if (!texts.length) continue;
+      if (!ans.turns.length) ans.turns.push({ prompt: "", ts: o.timestamp, texts: [] });
+      ans.turns.at(-1).texts.push(...texts);
+      ans.turns.at(-1).ts = o.timestamp;
+      gotText = changed = true;
+    }
+  }
+  if (!changed) return false;           // tool calls only: nothing new to show
+  const latest = lastTextTurn();
+  if (ans.follow || ans.idx < 0) ans.idx = latest;
+  if (gotText && view !== "answer") ans.unseen = true;
+  return true;
+}
+const lastTextTurn = () => { for (let i = ans.turns.length - 1; i >= 0; i--) if (ans.turns[i].texts.length) return i; return -1; };
+const textTurns = () => ans.turns.map((t, i) => t.texts.length ? i : -1).filter(i => i >= 0);
+
+function stepAnswer(dir) {
+  const list = textTurns(), pos = list.indexOf(ans.idx), next = list[pos + dir];
+  if (next == null) return;
+  ans.idx = next;
+  ans.follow = next === list.at(-1);
+  renderAnswer();
+}
+
+// Split Markdown into clickable points: paragraphs, list items, table rows, code blocks; headings become labels
+function splitBlocks(md) {
+  const lines = md.replace(/\r/g, "").split("\n"), out = [];
+  let para = [];
+  const flushPara = () => {
+    if (!para.length) return;
+    const text = para.join("\n");
+    out.push(/^\*\*[^*]+\*\*:?$/.test(text.trim()) ? { kind: "h", text: text.trim().replace(/^\*\*|\*\*:?$/g, "") } : { kind: "p", text });
+    para = [];
+  };
+  const isItem = l => /^\s*([-*+•]|\d+[.)])\s+/.test(l);
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*```/.test(l)) {
+      flushPara();
+      const code = [l];
+      while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i]);
+      code.push(lines[i] ?? "```");
+      out.push({ kind: "code", text: code.join("\n") });
+      continue;
+    }
+    if (!l.trim() || /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { flushPara(); continue; }
+    const h = l.match(/^\s{0,3}#{1,6}\s+(.*)/);
+    if (h) { flushPara(); out.push({ kind: "h", text: h[1] }); continue; }
+    if (/^\s*\|/.test(l)) {
+      flushPara();
+      if (/^\s*\|?\s*:?-{2,}/.test(l)) continue;                     // |---|---| separator
+      const cells = l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      out.push({ kind: /^\s*\|?\s*:?-{2,}/.test(lines[i + 1] ?? "") ? "th" : "tr", cells });
+      continue;
+    }
+    const li = l.match(/^(\s*)([-*+•]|\d+[.)])\s+(.*)/);
+    if (li) {
+      flushPara();
+      const item = [li[3]];
+      while (i + 1 < lines.length && lines[i + 1].trim() && !isItem(lines[i + 1]) && /^\s+/.test(lines[i + 1])) item.push(lines[++i].trim());
+      out.push({ kind: "li", text: item.join("\n"), marker: /\d/.test(li[2]) ? li[2] : "•", depth: Math.min(3, Math.floor(li[1].length / 2)) });
+      continue;
+    }
+    para.push(l);
+  }
+  flushPara();
+  return out;
+}
+// Markdown → plain note text (keeps `code`, drops emphasis, turns links into "text (url)")
+const plain = s => s
+  .replace(/\*\*(.+?)\*\*/g, "$1").replace(/__(.+?)__/g, "$1")
+  .replace(/(^|[\s(])\*(?!\s)([^*]+?)\*(?=[\s).,;:!?]|$)/g, "$1$2")
+  .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => t === u ? t : `${t} (${u})`)
+  .trim();
+// Markdown → light inline HTML for display
+const inline = s => esc(s)
+  .replace(/`([^`]+)`/g, "<code>$1</code>")
+  .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+  .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1");
+const blockText = b => b.kind === "tr" ? b.cells.map(plain).filter(Boolean).join(" · ") : b.kind === "code" ? b.text : plain(b.text);
+
+function blockEl(b, key) {
+  const el = document.createElement("div");
+  if (b.kind === "h" || b.kind === "th") {
+    el.className = "blk label";
+    el.innerHTML = b.kind === "th"
+      ? `<div class="content tr">${b.cells.map(c => `<span>${inline(c)}</span>`).join("")}</div>`
+      : inline(b.text);
+    return el;
+  }
+  const text = blockText(b);
+  ans.order.push(key);
+  ans.items.set(key, text);
+  el.className = "blk";
+  el.dataset.key = key;
+  const content = b.kind === "li"
+    ? `<div class="content li" style="padding-left:${b.depth * 14}px"><span class="mk">${esc(b.marker)}</span><span>${inline(b.text)}</span></div>`
+    : b.kind === "tr" ? `<div class="content tr">${b.cells.map(c => `<span>${inline(c)}</span>`).join("")}</div>`
+    : b.kind === "code" ? `<div class="content code">${esc(b.text.replace(/^\s*```[^\n]*\n?|\n?\s*```\s*$/g, ""))}</div>`
+    : `<div class="content">${inline(b.text)}</div>`;
+  el.innerHTML = `<span class="check" aria-hidden="true">${icon("check")}</span>${content}`
+    + `<button class="icon-btn sm add1" data-act="add1" title="Add this point as a note" aria-label="Add as note">${icon("plus")}</button>`;
+  return el;
+}
+
+function renderAnswer() {
+  const list = textTurns(), turn = ans.turns[ans.idx];
+  const working = ans.turns.length && !ans.turns.at(-1).texts.length && ans.idx === list.at(-1);
+  $("ansWorking").hidden = !working;
+  $("ansEmpty").hidden = !!turn;
+  $("ansPrompt").hidden = $("ansBlocks").hidden = !turn;
+  $("ansProgress").hidden = true;
+  const pos = list.indexOf(ans.idx);
+  $("ansPrev").disabled = pos <= 0;
+  $("ansNext").disabled = pos < 0 || pos >= list.length - 1;
+  if (ans.shownIdx !== ans.idx) { ans.sel.clear(); ans.anchor = null; ans.shownIdx = ans.idx; }
+  ans.order = []; ans.items = new Map();
+  if (!turn) { $("ansMeta").textContent = ""; paintAnswer(); return; }
+
+  const when = turn.ts ? new Date(turn.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  $("ansMeta").textContent = `Answer ${pos + 1} of ${list.length}${when ? " · " + when : ""}${pos === list.length - 1 ? " · latest" : ""}`;
+  $("ansPrompt").innerHTML = turn.prompt ? `<b>You asked:</b> ${esc(turn.prompt.replace(/\s+/g, " ").slice(0, 220))}` : "";
+
+  // The last text block is the answer; earlier ones are Claude's running commentary while it worked
+  const final = turn.texts.at(-1), progress = turn.texts.slice(0, -1);
+  $("ansBlocks").replaceChildren(...splitBlocks(final).map((b, i) => blockEl(b, "f" + i)));
+  if (progress.length) {
+    const blocks = progress.flatMap((t, j) => splitBlocks(t).map((b, i) => blockEl(b, `p${j}.${i}`)));
+    $("ansProgressBlocks").replaceChildren(...blocks);
+    $("ansProgressLabel").textContent = `Progress notes while Claude worked (${progress.length})`;
+    $("ansProgress").hidden = false;
+  }
+  for (const k of [...ans.sel]) if (!ans.items.has(k)) ans.sel.delete(k);
+  paintAnswer();
+}
+
+function paintAnswer() {
+  const noted = new Set(notes.map(n => n.text.trim()));
+  for (const el of $("answerView").querySelectorAll(".blk[data-key]")) {
+    const key = el.dataset.key;
+    el.classList.toggle("selected", ans.sel.has(key));
+    el.classList.toggle("noted", noted.has(ans.items.get(key)));
+    el.title = noted.has(ans.items.get(key)) ? "Already in your notes" : "";
+  }
+  const k = ans.sel.size;
+  $("ansAdd").disabled = !k && !ans.highlight;
+  $("ansAddLabel").textContent = ans.highlight && !k ? "Add highlighted text" : k ? `Add ${k} as ${k === 1 ? "note" : "notes"}` : "Add as notes";
+}
+
+function addFromAnswer(keys = null) {
+  let texts;
+  if (keys) texts = keys.map(k => ans.items.get(k));
+  else if (ans.sel.size) texts = ans.order.filter(k => ans.sel.has(k)).map(k => ans.items.get(k));
+  else if (ans.highlight) { texts = [ans.highlight]; getSelection().removeAllRanges(); ans.highlight = ""; }
+  else return;
+  const n = addNotes(texts);
+  if (!keys) ans.sel.clear();
+  paintAnswer();
+  if (n) toast(`Added ${plural(n, "note")}`, { action: { label: "View", fn: () => setView("notes") } });
+}
+
+$("answerList").addEventListener("mousedown", e => {
+  if (e.target.closest(".blk[data-key]") && (e.shiftKey || e.ctrlKey || e.metaKey)) e.preventDefault();
+});
+$("answerList").addEventListener("click", e => {
+  const el = e.target.closest(".blk[data-key]");
+  if (!el) return;
+  const key = el.dataset.key;
+  if (e.target.closest("[data-act=add1]")) return addFromAnswer([key]);
+  if (!e.shiftKey && !e.ctrlKey && !e.metaKey && getSelection().toString()) return;   // highlighting text
+  if (e.shiftKey && ans.anchor && ans.order.includes(ans.anchor)) {
+    const a = ans.order.indexOf(ans.anchor), b = ans.order.indexOf(key);
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) ans.sel.add(ans.order[i]);
+  } else {
+    ans.sel.has(key) ? ans.sel.delete(key) : ans.sel.add(key);
+    ans.anchor = key;
+  }
+  paintAnswer();
+});
+// Highlighting part of the answer offers "Add highlighted text"
+document.addEventListener("selectionchange", () => {
+  const sel = getSelection(), node = sel.anchorNode;
+  const inside = node && $("answerList").contains(node.nodeType === 1 ? node : node.parentNode);
+  const text = inside ? sel.toString().trim() : "";
+  if (text === ans.highlight) return;
+  ans.highlight = text;
+  if (!text && ans.pending) { ans.pending = false; renderAnswer(); } else paintAnswer();
+});
+$("ansAdd").addEventListener("mousedown", e => e.preventDefault());   // keep the highlight alive while clicking
+$("ansAdd").onclick = () => addFromAnswer();
+$("ansPrev").onclick = () => stepAnswer(-1);
+$("ansNext").onclick = () => stepAnswer(1);
+
+// ---------- start ----------
+document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
+setTheme(root.dataset.theme);
+setPresent(root.dataset.present === "on");
+setComposeType("");
+render();
+autosize();
+listEl.scrollTop = listEl.scrollHeight;
+initFolder();
+</script>
 </body>
 </html>
