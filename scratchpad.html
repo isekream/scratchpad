@@ -577,7 +577,7 @@ Licensed under the MIT License. See the LICENSE file for details.
     <dt>Start with <kbd>?</kbd> <kbd>[]</kbd> <kbd>!</kbd></dt><dd>Question · to-do · concern</dd>
     <dt>Any key</dt><dd>Start typing a new note</dd>
   </dl>
-  <h3>Select & arrange</h3>
+  <h3>Select &amp; arrange</h3>
   <dl>
     <dt>Click</dt><dd>Select / deselect</dd>
     <dt><kbd>Shift</kbd> + click</dt><dd>Select a range</dd>
@@ -642,7 +642,7 @@ const ICONS = {
   tag: '<path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 7.5h.01"/>',
 };
 const icon = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
-const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&", "<": "<", ">": ">", '"': """ }[c]));
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': """ }[c]));
 
 const TYPES = { q: "Question", todo: "To-do", risk: "Concern" };
 const TYPE_ORDER = ["q", "todo", "risk", ""];
