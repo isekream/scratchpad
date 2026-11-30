@@ -3,9 +3,9 @@ import { expect, test } from "vitest"
 import { noteList } from "../src/note-list"
 
 const markup = `<root aria-label="Open notes">
-  <item value="a"><handle>1</handle>Alpha</item>
-  <item value="b"><handle>2</handle>Beta</item>
-  <item value="c"><handle>3</handle>Gamma</item>
+  <item value="a"><handle>1</handle><span class="text">Alpha</span></item>
+  <item value="b"><handle>2</handle><span class="text">Beta</span></item>
+  <item value="c"><handle>3</handle><span class="text">Gamma</span></item>
 </root>`
 
 test("arrow keys move one tab stop and space toggles the focused note", async () => {
@@ -19,6 +19,25 @@ test("arrow keys move one tab stop and space toggles the focused note", async ()
     expect(view.state.selected).toEqual(["b"])
     expect(view.part("item", "b")?.getAttribute("aria-selected")).toBe("true")
     expect(view.part("item", "a")?.getAttribute("aria-selected")).toBe("false")
+  } finally {
+    view.unmount()
+  }
+})
+
+test("shift-click and ctrl-click on note text change the selection", async () => {
+  const view = mount(noteList, { defaultValue: ["a", "b", "c"] }, markup)
+  try {
+    view.part("item", "a")?.focus()
+    view.api.focusItem("a")
+    await view.keys(" ")
+    const text = view.part("item", "c")?.querySelector(".text")
+    expect(text).toBeTruthy()
+    text?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }))
+    expect(view.state.selected).toEqual(["a", "b", "c"])
+    view.part("item", "b")?.querySelector(".text")?.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }),
+    )
+    expect(view.state.selected).toEqual(["a", "c"])
   } finally {
     view.unmount()
   }

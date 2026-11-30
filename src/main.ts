@@ -178,12 +178,39 @@ function noteElement(note: Note): HTMLElement {
   return el
 }
 
+function pruneSelection(): boolean {
+  const visible = new Set(visibleIds())
+  let changed = false
+  for (const id of [...selected]) {
+    if (!visible.has(id)) {
+      selected.delete(id)
+      changed = true
+    }
+  }
+  return changed
+}
+
+function restoreFocus(previous: string | null, previousIndex: number) {
+  if (!previous) return
+  const visible = visibleIds()
+  if (!visible.length) return
+  const fallback = visible[Math.max(0, Math.min(previousIndex < 0 ? 0 : previousIndex, visible.length - 1))]
+  const target = visible.includes(previous) ? previous : fallback
+  if (!target) return
+  const note = notes.find((item) => item.id === target)
+  const list = note?.copied ? doneList : openList
+  list.api?.focusItem(target)
+}
+
 function render() {
   if (editingId) return
+  const previous = focusedNote()
+  const previousIndex = previous ? visibleIds().indexOf(previous) : -1
   const open = openNotes()
   const done = doneNotes()
   openList.replaceChildren(...open.map(noteElement))
   doneList.replaceChildren(...(doneCollapsed ? [] : done.map(noteElement)))
+  pruneSelection()
   writeOrder()
   writeSelection()
   const allDone = required("allDone")
@@ -197,10 +224,11 @@ function render() {
   fresh = new Set()
   flashing = new Set()
   paint()
+  restoreFocus(previous, previousIndex)
 }
 
 function paint() {
-  for (const id of [...selected]) if (!notes.some((note) => note.id === id)) selected.delete(id)
+  if (pruneSelection()) writeSelection()
   const count = selected.size
   const total = notes.length
   const copied = doneNotes().length

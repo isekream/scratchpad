@@ -175,11 +175,6 @@ const noteList = definePrimitive({
       onPress: (key: string, event?: Event) => {
         const target = event?.target instanceof Element ? event.target : null
         if (target?.closest("button, a, sp-note-handle, [data-slot='note-list-handle']")) return
-        if (target?.closest(".text")) {
-          const point = event instanceof MouseEvent ? { x: event.clientX, y: event.clientY } : {}
-          context.options().onEdit?.({ id: key, ...point })
-          return
-        }
         const shift = !!event && "shiftKey" in event && !!event.shiftKey
         const mod =
           !!event && (("ctrlKey" in event && !!event.ctrlKey) || ("metaKey" in event && !!event.metaKey))
@@ -187,9 +182,22 @@ const noteList = definePrimitive({
           context.options().onEdit?.({ id: key })
           return
         }
-        if (shift) selection.extend(key, { reason: "extend", event, additive: true })
-        else if (mod || event instanceof MouseEvent || event instanceof PointerEvent) selection.toggle(key, { reason: "toggle", event })
-        else selection.toggle(key, { reason: "toggle", event })
+        if (shift) {
+          selection.extend(key, { reason: "extend", event, additive: true })
+          return
+        }
+        if (mod) {
+          selection.toggle(key, { reason: "toggle", event })
+          return
+        }
+        if (target?.closest(".text")) {
+          const chosen = target.ownerDocument.getSelection()?.toString()
+          if (chosen) return
+          const point = event instanceof MouseEvent ? { x: event.clientX, y: event.clientY } : {}
+          context.options().onEdit?.({ id: key, ...point })
+          return
+        }
+        selection.toggle(key, { reason: "toggle", event })
       },
     }
   },
