@@ -1,0 +1,284 @@
+<!--
+Scratchpad — a lightweight note collector for Claude Code sessions.
+Copyright (c) 2026 Hamad Masood
+
+Licensed under the MIT License. See the LICENSE file for details.
+
+Includes UI SDK (@ui-sdk/core and @ui-sdk/web), Copyright 2026 Vercel, Inc.,
+licensed under the Apache License, Version 2.0. See THIRD-PARTY-ui-sdk-LICENSE.txt.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scratchpad</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><polygon points='32,32 2,32 11,11' fill='%235b4b9a'/><polygon points='32,32 11,11 32,2' fill='%231f6a73'/><polygon points='32,32 32,2 53,11' fill='%234aa35a'/><polygon points='32,32 53,11 62,32' fill='%239ccb3b'/><polygon points='32,32 62,32 53,53' fill='%23f5d02c'/><polygon points='32,32 53,53 32,62' fill='%23f08a24'/><polygon points='32,32 32,62 11,53' fill='%23e0383e'/><polygon points='32,32 11,53 2,32' fill='%23d8457f'/></svg>">
+<script>
+  (() => {
+    const root = document.documentElement
+    try {
+      root.dataset.theme = localStorage.getItem("scratchpad.theme")
+        || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+      root.dataset.present = localStorage.getItem("scratchpad.present") === "1" ? "on" : "off"
+      root.dataset.done = localStorage.getItem("scratchpad.doneCollapsed") === "1" ? "closed" : "open"
+    } catch {
+      root.dataset.theme = "light"
+      root.dataset.present = "off"
+      root.dataset.done = "open"
+    }
+  })()
+</script>
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="app">Scratchpad</span></div>
+  <ui-toolbar aria-label="Appearance">
+    <ui-toggle id="present">
+      <button type="button" class="icon-btn" aria-label="Presentation mode" title="Presentation mode: bigger text for screen sharing (Alt+P)"><span class="aa">Aa</span></button>
+    </ui-toggle>
+    <ui-toolbar-button>
+      <button type="button" id="help" class="icon-btn" data-icon="keyboard" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"></button>
+    </ui-toolbar-button>
+    <ui-toolbar-button>
+      <button type="button" id="theme" class="icon-btn" aria-label="Switch to dark mode" title="Switch light / dark (Alt+T)"></button>
+    </ui-toolbar-button>
+    <ui-toolbar-button>
+      <button type="button" id="commandsBtn" class="icon-btn" data-icon="search" aria-label="Command palette" title="Commands (Ctrl+K)"></button>
+    </ui-toolbar-button>
+  </ui-toolbar>
+</header>
+
+<div id="sessionbar" class="sessionbar" hidden>
+  <div id="connectCard" class="connect" hidden>
+    <span data-icon="folder"></span>
+    <span class="connect-text"><b id="connectTitle">Save notes per Claude session</b><span id="connectSub">Connect your .claude folder once</span></span>
+    <ui-button><button type="button" id="connectBtn" class="btn primary sm">Connect</button></ui-button>
+    <ui-button><button type="button" id="connectDismiss" class="icon-btn sm" data-icon="close" aria-label="Not now"></button></ui-button>
+  </div>
+  <ui-popover id="sessionPop" hidden>
+    <ui-popover-trigger>
+        <button type="button" id="sessionBtn" class="session-btn" hidden aria-label="Claude sessions">
+        <span id="sessDot" class="dot"></span>
+        <span id="sessProj" class="proj"></span>
+        <span id="sessTitle" class="title"></span>
+        <span id="followBadge" class="badge"></span>
+        <span class="chev" data-icon="chevron"></span>
+      </button>
+    </ui-popover-trigger>
+    <ui-popover-content>
+      <ui-popover-title>Claude sessions</ui-popover-title>
+      <ui-popover-description>Notes for the session you pick are stored in .claude/scratchpad.</ui-popover-description>
+      <label class="follow-row">
+        <ui-switch id="followSwitch"><ui-switch-thumb></ui-switch-thumb></ui-switch>
+        <span><b>Follow the active session</b><small>Switches to whichever session Claude last wrote to. Picking a session below pins it.</small></span>
+      </label>
+      <ui-listbox id="sessList" aria-label="Claude sessions"></ui-listbox>
+      <div class="pop-foot">
+        <span>Saved in .claude/scratchpad</span>
+        <ui-button><button type="button" id="disconnectBtn" class="text-btn">Disconnect folder</button></ui-button>
+      </div>
+    </ui-popover-content>
+  </ui-popover>
+  <span id="saveState" class="save-state" hidden></span>
+</div>
+
+<ui-tabs id="views" value="notes">
+  <ui-tabs-list id="tabs" class="tabs" aria-label="Scratchpad views" hidden>
+    <ui-tabs-tab value="notes"><button type="button" id="tabNotes" class="tab" title="Your notes (Alt+1)"><span data-icon="list"></span>Notes <span id="tabNotesN" class="n"></span></button></ui-tabs-tab>
+    <ui-tabs-tab value="answer"><button type="button" id="tabAnswer" class="tab" title="Pick points from Claude's latest answer (Alt+2)"><span data-icon="sparkle"></span>Claude's answer <span id="ansDot" class="newdot" hidden></span></button></ui-tabs-tab>
+  </ui-tabs-list>
+  <ui-tabs-panel value="notes">
+    <section id="notesView" class="view">
+      <div id="toolbar" class="toolbar">
+        <ui-button><button type="button" id="selToggle" class="text-btn">Select all</button></ui-button>
+        <span id="summary" aria-live="polite"></span>
+        <div class="split">
+          <ui-button><button type="button" id="copySel" class="btn primary" data-icon="copy" title="Copy selected notes (Ctrl+C)" disabled><span>Copy</span><span id="copyCount" class="count" hidden></span></button></ui-button>
+          <ui-popover id="copyPop">
+            <ui-popover-trigger>
+              <ui-button><button type="button" id="copyFmtBtn" class="btn primary caret" data-icon="chevron" aria-label="Copy format"></button></ui-button>
+            </ui-popover-trigger>
+            <ui-popover-content>
+              <ui-popover-title>Copy as</ui-popover-title>
+              <ui-radio-group id="copyFormat" aria-label="Copy format">
+                <label class="opt"><ui-radio value="semi"><ui-radio-indicator></ui-radio-indicator></ui-radio><span><b>One line</b><small>first; second; third</small></span></label>
+                <label class="opt"><ui-radio value="bullets"><ui-radio-indicator></ui-radio-indicator></ui-radio><span><b>Bullet list</b><small>- first</small></span></label>
+                <label class="opt"><ui-radio value="numbered"><ui-radio-indicator></ui-radio-indicator></ui-radio><span><b>Numbered list</b><small>1. first</small></span></label>
+                <label class="opt"><ui-radio value="markdown"><ui-radio-indicator></ui-radio-indicator></ui-radio><span><b>Markdown, for Jira / Confluence</b><small>**Questions** + bullets</small></span></label>
+              </ui-radio-group>
+              <ui-field>
+                <ui-field-label>Opening line <span class="hint">optional</span></ui-field-label>
+                <ui-input><input id="intro" placeholder="e.g. Follow up on these points:" autocomplete="off"></ui-input>
+              </ui-field>
+              <p class="menu-label">Preview</p>
+              <pre id="fmtPreview" class="preview"></pre>
+            </ui-popover-content>
+          </ui-popover>
+        </div>
+      </div>
+      <main id="list" class="scroller">
+        <sp-note-list id="openList" class="table" aria-label="Open notes"></sp-note-list>
+        <div id="allDone" class="table all-done" hidden>All notes copied ✓</div>
+        <ui-collapsible id="doneGroup">
+          <ui-collapsible-trigger>
+            <button type="button" id="doneToggle" class="group-head"><span data-icon="chevron"></span><span id="doneLabel">Copied</span></button>
+          </ui-collapsible-trigger>
+          <ui-collapsible-panel id="donePanel">
+            <sp-note-list id="doneList" class="table" aria-label="Copied notes"></sp-note-list>
+          </ui-collapsible-panel>
+        </ui-collapsible>
+        <div id="empty" class="empty">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <polygon points="32,32 2,32 11,11" fill="#5b4b9a"/><polygon points="32,32 11,11 32,2" fill="#1f6a73"/>
+            <polygon points="32,32 32,2 53,11" fill="#4aa35a"/><polygon points="32,32 53,11 62,32" fill="#9ccb3b"/>
+            <polygon points="32,32 62,32 53,53" fill="#f5d02c"/><polygon points="32,32 53,53 32,62" fill="#f08a24"/>
+            <polygon points="32,32 32,62 11,53" fill="#e0383e"/><polygon points="32,32 11,53 2,32" fill="#d8457f"/>
+            <polygon points="32,17 47,32 32,47 17,32" fill="#fff" fill-opacity=".38"/>
+          </svg>
+          <h2>Nothing noted yet</h2>
+          <p>Collect points from a long answer here, then paste them back into Claude Code in one go.</p>
+          <ul class="tips">
+            <li><kbd>Enter</kbd> adds what you type below</li>
+            <li>Click notes to select, <kbd>Ctrl</kbd> <kbd>C</kbd> copies them</li>
+            <li id="tipAnswer" hidden><b>Claude's answer</b> tab: click points to add them</li>
+            <li><kbd>Ctrl</kbd> <kbd>Enter</kbd> turns pasted lines into separate notes</li>
+            <li><kbd>?</kbd> shows every shortcut</li>
+          </ul>
+        </div>
+      </main>
+      <div id="footbar" class="footbar">
+        <ui-button><button type="button" id="clearCopied" data-agent-confirm="Deletes every note marked as copied. You can undo this."></button></ui-button>
+        <ui-button><button type="button" id="delSel" data-agent-confirm="Deletes the selected notes. You can undo this."></button></ui-button>
+        <ui-button><button type="button" id="clearAll" data-agent-confirm="Deletes every note. You can undo this.">Clear all</button></ui-button>
+      </div>
+    </section>
+  </ui-tabs-panel>
+  <ui-tabs-panel value="answer" hidden>
+    <section id="answerView" class="view">
+      <div class="toolbar">
+        <ui-button><button type="button" id="ansPrev" class="icon-btn sm" data-icon="left" aria-label="Previous answer" title="Previous answer (←)"></button></ui-button>
+        <span id="ansMeta" class="ans-meta"></span>
+        <ui-button><button type="button" id="ansNext" class="icon-btn sm" data-icon="right" aria-label="Next answer" title="Next answer (→)"></button></ui-button>
+        <ui-button><button type="button" id="ansAdd" class="btn primary" data-icon="plus" disabled><span id="ansAddLabel">Add as notes</span></button></ui-button>
+      </div>
+      <main id="answerList" class="scroller">
+        <div id="ansWorking" class="working" hidden><span class="dot"></span>Claude is working on your latest prompt…</div>
+        <div id="ansPrompt" class="ans-prompt"></div>
+        <ui-listbox id="ansBlocks" class="table" multiple aria-label="Points in Claude's answer"></ui-listbox>
+        <ui-collapsible id="ansProgress" hidden>
+          <ui-collapsible-trigger>
+            <button type="button" id="ansProgressLabel" class="group-head" aria-label="Progress notes"></button>
+          </ui-collapsible-trigger>
+          <ui-collapsible-panel hidden>
+            <ui-listbox id="ansProgressBlocks" class="table" multiple aria-label="Progress notes"></ui-listbox>
+          </ui-collapsible-panel>
+        </ui-collapsible>
+        <div id="ansEmpty" class="empty small" hidden>
+          <h2>No answer yet</h2>
+          <p>Once Claude replies in this session, its answer shows up here, split into points you can click.</p>
+        </div>
+      </main>
+    </section>
+  </ui-tabs-panel>
+</ui-tabs>
+
+<footer id="composer" class="composer">
+  <div class="box">
+    <ui-field>
+      <ui-field-label class="sr-only">New note</ui-field-label>
+      <ui-textarea>
+        <textarea id="input" rows="2" placeholder="Write a note…"></textarea>
+      </ui-textarea>
+    </ui-field>
+    <div class="box-row">
+      <ui-toggle-group id="typeGroup" aria-label="Note type">
+        <ui-toggle value="q"><button type="button" data-type="q" data-icon="q" aria-label="Question" title="Question (or start with ? )"></button></ui-toggle>
+        <ui-toggle value="todo"><button type="button" data-type="todo" data-icon="todo" aria-label="To-do" title="To-do (or start with [] )"></button></ui-toggle>
+        <ui-toggle value="risk"><button type="button" data-type="risk" data-icon="risk" aria-label="Concern" title="Concern (or start with ! )"></button></ui-toggle>
+      </ui-toggle-group>
+      <span class="hint"><kbd>Enter</kbd> add · <kbd>Shift</kbd> <kbd>Enter</kbd> new line · <kbd>?</kbd> shortcuts</span>
+      <ui-button><button type="button" id="add" class="btn primary sm" title="Add note (Enter)">Add</button></ui-button>
+    </div>
+  </div>
+</footer>
+
+<ui-dialog id="keysDialog">
+  <ui-dialog-backdrop hidden></ui-dialog-backdrop>
+  <ui-dialog-content hidden class="shortcuts">
+    <div class="pop-head">
+      <ui-dialog-title>Shortcuts</ui-dialog-title>
+      <ui-dialog-close><button type="button" class="icon-btn sm" data-icon="close" aria-label="Close"></button></ui-dialog-close>
+    </div>
+    <ui-dialog-description class="sr-only">Keyboard shortcuts for writing, selecting, and copying notes.</ui-dialog-description>
+    <h3>Write</h3>
+    <dl>
+      <dt><kbd>Enter</kbd></dt><dd>Add note</dd>
+      <dt><kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>New line</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd>One note per line</dd>
+      <dt>Start with <kbd>?</kbd> <kbd>[]</kbd> <kbd>!</kbd></dt><dd>Question · to-do · concern</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Command palette</dd>
+    </dl>
+    <h3>Select &amp; arrange</h3>
+    <dl>
+      <dt>Click</dt><dd>Select / deselect</dd>
+      <dt><kbd>Shift</kbd> + click</dt><dd>Select a range</dd>
+      <dt><kbd>Ctrl</kbd> + click</dt><dd>Toggle, even on the text</dd>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move between notes (<kbd>Shift</kbd> extends)</dd>
+      <dt><kbd>Space</kbd></dt><dd>Toggle the focused note</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>A</kbd></dt><dd>Select all</dd>
+      <dt>Drag the number</dt><dd>Reorder, or <kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dd>
+      <dt><kbd>Esc</kbd></dt><dd>Clear selection</dd>
+    </dl>
+    <h3>Act</h3>
+    <dl>
+      <dt><kbd>Ctrl</kbd> <kbd>C</kbd></dt><dd>Copy selected in the chosen format</dd>
+      <dt>Click text · <kbd>F2</kbd></dt><dd>Edit (<kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels)</dd>
+      <dt><kbd>Del</kbd></dt><dd>Delete selected</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Undo delete</dd>
+    </dl>
+    <h3>Claude's answer</h3>
+    <dl>
+      <dt>Click a point</dt><dd>Select it (<kbd>Shift</kbd> for a range)</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Add selected points as notes</dd>
+      <dt>Highlight text</dt><dd>Then “Add highlighted text”</dd>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Earlier / later answers</dd>
+    </dl>
+    <h3>View</h3>
+    <dl>
+      <dt><kbd>Alt</kbd> <kbd>1</kbd> · <kbd>Alt</kbd> <kbd>2</kbd></dt><dd>Notes · Claude's answer</dd>
+      <dt><kbd>Alt</kbd> <kbd>P</kbd></dt><dd>Presentation mode</dd>
+      <dt><kbd>Alt</kbd> <kbd>T</kbd></dt><dd>Light / dark</dd>
+      <dt><kbd>?</kbd></dt><dd>This panel</dd>
+    </dl>
+  </ui-dialog-content>
+</ui-dialog>
+
+<ui-dialog id="commandDialog">
+  <ui-dialog-backdrop hidden></ui-dialog-backdrop>
+  <ui-dialog-content hidden>
+    <ui-dialog-title class="sr-only">Commands</ui-dialog-title>
+    <ui-dialog-description class="sr-only">Search Scratchpad commands and run one.</ui-dialog-description>
+    <ui-command id="command">
+      <div class="cmd-row">
+        <span data-icon="search"></span>
+        <ui-command-input><input aria-label="Search commands" placeholder="Type a command…"></ui-command-input>
+      </div>
+      <ui-command-empty>No matching commands</ui-command-empty>
+      <ui-command-list id="commandList"></ui-command-list>
+    </ui-command>
+  </ui-dialog-content>
+</ui-dialog>
+
+<ui-toast-region id="toasts" side="bottom" align="center">
+  <template>
+    <ui-toast>
+      <ui-toast-title></ui-toast-title>
+      <ui-toast-action><button type="button" class="toast-action"></button></ui-toast-action>
+    </ui-toast>
+  </template>
+</ui-toast-region>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
