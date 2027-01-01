@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/stamp.mjs",
-    "test": "vitest run",
+    "test": "vitest run && node scripts/check-shipped-escape.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
